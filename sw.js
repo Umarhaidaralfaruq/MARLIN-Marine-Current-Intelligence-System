@@ -1,4 +1,4 @@
-const CACHE_NAME = 'marlin-pwa-v2'; // Ubah angka versi ini
+const CACHE_NAME = 'marlin-pwa-v3'; // Ubah angka versi ini
 const urlsToCache = [
   './',
   './index.html',
