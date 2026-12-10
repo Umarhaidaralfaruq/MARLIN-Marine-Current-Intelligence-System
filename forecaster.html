@@ -74,15 +74,18 @@
 
         /* ================= STICKY COMPACT NAVBAR ================= */
         .navbar {
-            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+            display: flex; align-items: center; gap: 10px;
             padding: 10px 24px;
             border-bottom: 1px solid var(--border-glass);
-            background: rgba(9, 14, 26, 0.85);
+            background: rgba(9, 14, 26, 0.88);
             backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
             position: sticky; top: 0; z-index: 1000;
         }
 
-        .nav-left { display: flex; align-items: center; gap: 10px; }
+        .nav-left {
+            display: flex; align-items: center; gap: 10px;
+            margin-right: auto;
+        }
         .nav-left img { height: 30px; width: auto; }
         .brand-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .nav-left h1 { margin: 0; font-size: 1.05rem; font-weight: 700; letter-spacing: 0.8px; color: var(--text-primary); }
@@ -94,17 +97,19 @@
             letter-spacing: 0.3px;
         }
 
-        .nav-right { display: flex; align-items: center; gap: 10px; }
-
         .select-wrapper {
             position: relative; display: inline-flex; align-items: center;
         }
+        .select-icon-left {
+            position: absolute; left: 10px; pointer-events: none;
+            color: var(--accent-cyan); width: 14px; height: 14px;
+        }
         .baserun-select {
             appearance: none; -webkit-appearance: none;
-            background: rgba(15, 23, 42, 0.9); color: var(--accent-cyan);
-            border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 8px;
-            padding: 7px 30px 7px 11px; font-weight: 600; font-size: 0.76rem;
-            font-family: 'JetBrains Mono', monospace;
+            background: rgba(15, 23, 42, 0.92); color: #e2e8f0;
+            border: 1px solid rgba(56, 189, 248, 0.38); border-radius: 8px;
+            padding: 7px 30px 7px 30px; font-weight: 600; font-size: 0.76rem;
+            font-family: 'Inter', sans-serif;
             cursor: pointer; outline: none; transition: all 0.2s ease;
         }
         .baserun-select:hover { border-color: var(--accent-cyan); }
@@ -208,6 +213,21 @@
         }
         .action-chip.active svg { color: #fb923c; }
 
+        /* Tombol Perlebar Grafik khusus HP */
+        .mobile-expand-btn {
+            display: none;
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+            color: var(--accent-cyan); border-radius: 7px;
+            padding: 4px 9px; font-size: 0.68rem; font-weight: 600;
+            font-family: inherit; align-items: center; gap: 5px;
+            cursor: pointer; white-space: nowrap;
+        }
+        .mobile-expand-btn svg { width: 13px; height: 13px; }
+        .mobile-expand-btn.active {
+            background: var(--accent-cyan); color: #020617;
+        }
+
         /* ================= TAB VIEWS ================= */
         .tab-view { display: none; flex-direction: column; gap: 14px; animation: fadeIn 0.22s ease; }
         .tab-view.active { display: flex; }
@@ -247,7 +267,7 @@
         /* ================= PANEL HEADER & NARRATIVE ================= */
         .panel-header {
             display: flex; justify-content: space-between; align-items: center;
-            gap: 10px; flex-wrap: wrap;
+            gap: 8px; flex-wrap: wrap;
             padding-bottom: 10px; margin-bottom: 10px;
             border-bottom: 1px solid var(--border-glass);
         }
@@ -260,6 +280,9 @@
         }
         .range-subtitle {
             font-size: 0.75rem; color: var(--text-secondary); font-weight: 500;
+        }
+        .header-badges {
+            display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
         }
 
         .outdated-badge {
@@ -286,7 +309,7 @@
             background: rgba(255, 255, 255, 0.06);
             border: 1px solid rgba(255, 255, 255, 0.1);
             color: #cbd5e1; border-radius: 7px;
-            padding: 5px 9px; font-size: 0.7rem; font-weight: 600;
+            padding: 5px 10px; font-size: 0.7rem; font-weight: 600;
             display: inline-flex; align-items: center; gap: 5px;
             cursor: pointer; white-space: nowrap; transition: all 0.15s ease;
             flex-shrink: 0;
@@ -294,7 +317,18 @@
         .copy-btn:hover { background: rgba(56, 189, 248, 0.18); color: #fff; border-color: var(--border-highlight); }
         .copy-btn svg { width: 13px; height: 13px; }
 
-        /* ================= CHART CONTAINERS ================= */
+        /* ================= CHART CONTAINERS & MOBILE SCROLL WRAPPER ================= */
+        .chart-scroll-outer {
+            width: 100%; overflow-x: hidden;
+        }
+        .chart-scroll-outer.expanded {
+            overflow-x: auto; -webkit-overflow-scrolling: touch;
+            padding-bottom: 6px;
+        }
+        .chart-scroll-outer.expanded .chart-stage {
+            min-width: 680px;
+        }
+
         .chart-stage {
             position: relative; width: 100%; height: 340px;
         }
@@ -367,12 +401,18 @@
 
         /* ================= RESPONSIVE MOBILE & TABLET ================= */
         @media (max-width: 992px) {
-            .navbar { padding: 10px 14px; flex-wrap: wrap; }
-            .nav-right { width: 100%; justify-content: space-between; }
-            .select-wrapper { flex: 1; }
-            .baserun-select { width: 100%; font-size: 0.72rem; }
+            /* Row 1: Brand kiri + Tombol Peta Utama kanan; Row 2: Dropdown 100% lebar penuh */
+            .navbar { padding: 10px 14px; flex-wrap: wrap; gap: 8px; }
+            .nav-left { order: 1; margin-right: 0; }
+            .nav-left img { height: 26px; }
+            .nav-left h1 { font-size: 0.95rem; }
+            .mode-pill { font-size: 0.62rem; padding: 2px 7px; }
+            .back-btn { order: 2; margin-left: auto; padding: 6px 10px; font-size: 0.72rem; }
+            .select-wrapper { order: 3; width: 100%; }
+            .baserun-select { width: 100%; font-size: 0.74rem; padding: 8px 30px 8px 30px; }
 
             .workspace { padding: 12px 14px 20px; }
+            .glass-panel { padding: 14px; }
             .toolbar { flex-direction: column; align-items: stretch; }
             .tab-switcher { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
             .tab-btn { justify-content: center; padding: 8px 8px; font-size: 0.73rem; }
@@ -385,9 +425,15 @@
             .narrative-box { flex-direction: column; align-items: flex-start; }
             .copy-btn { align-self: flex-end; }
 
-            .chart-stage { height: 290px; }
+            .mobile-expand-btn { display: inline-flex; }
+
+            .chart-stage { height: 315px; }
             .spatial-grid { grid-template-columns: 1fr; }
             .map-stage { height: 290px; }
+        }
+
+        @media (max-width: 390px) {
+            .mode-pill { display: none; }
         }
     </style>
 </head>
@@ -399,23 +445,26 @@
             <img src="Logo_BMKG.png" onerror="this.onerror=null;this.src='logo_bmkg2.png';" alt="BMKG">
             <div class="brand-group">
                 <h1>MARLIN</h1>
-                <span class="mode-pill">Forecaster Workspace</span>
+                <span class="mode-pill">Forecaster</span>
             </div>
         </div>
-        <div class="nav-right">
-            <div class="select-wrapper">
-                <select class="baserun-select" id="baserun-dropdown" title="Pilih Siklus Baserun Model"></select>
-                <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="m6 9 6 6 6-6"/>
-                </svg>
-            </div>
-            <a href="index.html" class="back-btn">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="m15 18-6-6 6-6"/>
-                </svg>
-                <span>Peta Utama</span>
-            </a>
+
+        <div class="select-wrapper">
+            <svg class="select-icon-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            <select class="baserun-select" id="baserun-dropdown" title="Pilih Periode Prakiraan"></select>
+            <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6"/>
+            </svg>
         </div>
+
+        <a href="index.html" class="back-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m15 18-6-6 6-6"/>
+            </svg>
+            <span>Peta Utama</span>
+        </a>
     </header>
 
     <!-- WORKSPACE -->
@@ -452,14 +501,6 @@
                         <path d="M3 12h18"/><path d="M3 6h18"/><path d="M3 18h18"/>
                     </svg>
                     <span>Ambang Bahaya</span>
-                </button>
-
-                <!-- Export CSV -->
-                <button class="action-chip" onclick="downloadForecastCSV()" title="Unduh data tabel CSV">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-                    </svg>
-                    <span>CSV</span>
                 </button>
             </div>
         </div>
@@ -508,34 +549,47 @@
                         <h2 class="panel-title">Prakiraan Arus 12 Jam</h2>
                         <span id="forecast-range" class="range-subtitle mono-num"></span>
                     </div>
-                    <div id="outdated-forecast-badge" class="outdated-badge">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>
-                        </svg>
-                        <span>DATA TIDAK UPDATE</span>
+
+                    <div class="header-badges">
+                        <div id="outdated-forecast-badge" class="outdated-badge">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>
+                            </svg>
+                            <span>DATA TIDAK UPDATE</span>
+                        </div>
+
+                        <!-- Tombol Opsi Perlebar Grafik di Layar HP -->
+                        <button id="btn-expand-chart" class="mobile-expand-btn" onclick="toggleMobileChartExpand()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+                            </svg>
+                            <span id="expand-chart-label">Perlebar</span>
+                        </button>
                     </div>
                 </div>
 
-                <!-- NARASI + TOMBOL COPY BULETIN -->
+                <!-- NARASI + TOMBOL SALIN TEKS -->
                 <div class="narrative-box">
                     <p id="forecast-summary" class="narrative-text">Memuat kesimpulan data prakiraan...</p>
-                    <button class="copy-btn" onclick="copyNarrative()" id="btn-copy-narrative" title="Salin teks narasi untuk laporan/WhatsApp">
+                    <button class="copy-btn" onclick="copyNarrative()" id="btn-copy-narrative" title="Salin teks narasi">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
                         </svg>
-                        <span id="copy-btn-label">Salin Buletin</span>
+                        <span id="copy-btn-label">Salin Teks</span>
                     </button>
                 </div>
 
                 <!-- KANVAS GRAFIK -->
-                <div class="chart-stage">
-                    <div id="no-data-forecast" class="empty-overlay">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-                        </svg>
-                        <span>Data Prediksi Tidak Tersedia</span>
+                <div id="forecast-scroll-outer" class="chart-scroll-outer">
+                    <div class="chart-stage">
+                        <div id="no-data-forecast" class="empty-overlay">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                            </svg>
+                            <span>Data Prediksi Tidak Tersedia</span>
+                        </div>
+                        <canvas id="forecastChart"></canvas>
                     </div>
-                    <canvas id="forecastChart"></canvas>
                 </div>
             </div>
         </section>
@@ -650,8 +704,9 @@
         let currentUnit = 'ms'; // 'ms' atau 'knot'
         let showThresholds = false;
         let activeTab = 'forecast';
+        let mobileChartExpanded = false;
 
-        // Cache Data Mentah (Supaya ganti satuan & toggle garis instan tanpa fetch ulang)
+        // Cache Data Mentah
         let rawForecastData = null;
         let rawValidationData = null;
         let rawSpatialData = null;
@@ -662,6 +717,15 @@
         let mapDir = null;
         let heatLayerSpeed = null;
         let heatLayerDir = null;
+
+        // Deteksi apakah grafik sedang butuh mode ringkas (Layar HP & tidak diperlebar)
+        function isCompactMobileChart() {
+            return window.innerWidth <= 768 && !mobileChartExpanded;
+        }
+
+        function isMobileScreen() {
+            return window.innerWidth <= 768;
+        }
 
         // Helper Konversi Satuan & Status Risiko
         function conv(valMs) {
@@ -684,14 +748,83 @@
             return { text: 'AMAN', color: '#4ade80', bg: 'rgba(34, 197, 94, 0.16)', point: '#38bdf8' };
         }
 
-        function shortDirLabel(dir) {
+        function shortDirLabel(dir, ultraShort = false) {
             if (!dir) return '';
             const d = dir.toLowerCase().trim();
-            const map = {
+            const map = ultraShort ? {
+                'utara': '↑U', 'selatan': '↓S', 'timur': '→T', 'barat': '←B',
+                'timur laut': '↗TL', 'tenggara': '↘TG', 'barat daya': '↙BD', 'barat laut': '↖BL'
+            } : {
                 'utara': '↑ U', 'selatan': '↓ S', 'timur': '→ T', 'barat': '← B',
                 'timur laut': '↗ TL', 'tenggara': '↘ TG', 'barat daya': '↙ BD', 'barat laut': '↖ BL'
             };
             return map[d] || dir;
+        }
+
+        function blockDirMobile(dir) {
+            if (!dir) return '-';
+            const d = dir.toLowerCase().trim();
+            const arrows = {
+                'utara': '↑ Utara', 'selatan': '↓ Selatan', 'timur': '→ Timur', 'barat': '← Barat',
+                'timur laut': '↗ T.Laut', 'tenggara': '↘ Tenggara', 'barat daya': '↙ B.Daya', 'barat laut': '↖ B.Laut'
+            };
+            return arrows[d] || dir;
+        }
+
+        // ================= FORMAT LABEL DROPDOWN KE RENTANG WAKTU PRAKIRAAN =================
+        function cleanTitleRange(rangeStr) {
+            if (!rangeStr) return '';
+            return rangeStr.trim().replace(/^\(+|\)+$/g, '').trim();
+        }
+
+        // Estimasi instan dari kode baserun YYYYMMDD_HHMM UTC -> Rentang Prakiraan 12 Jam WIB
+        function estimateForecastRangeFromBaserun(rawStr) {
+            if (!rawStr) return rawStr;
+            const match = rawStr.match(/(\d{4})(\d{2})(\d{2})[_-\s]?(\d{2})(\d{2})?/);
+            if (!match) return rawStr;
+
+            const year = parseInt(match[1], 10);
+            const month = parseInt(match[2], 10) - 1;
+            const day = parseInt(match[3], 10);
+            const hourUTC = parseInt(match[4], 10);
+            const minUTC = match[5] ? parseInt(match[5], 10) : 0;
+
+            // Baserun UTC -> WIB (+7 jam), jendela prakiraan dimulai +1 jam s.d. +13 jam (12 jam)
+            const startWIB = new Date(Date.UTC(year, month, day, hourUTC + 8, minUTC));
+            const endWIB = new Date(Date.UTC(year, month, day, hourUTC + 20, minUTC));
+
+            const bulan = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agt", "Sep", "Okt", "Nov", "Des"];
+            const pad = (n) => String(n).padStart(2, '0');
+
+            const d1 = pad(startWIB.getUTCDate());
+            const m1 = bulan[startWIB.getUTCMonth()];
+            const y1 = startWIB.getUTCFullYear();
+            const t1 = `${pad(startWIB.getUTCHours())}:${pad(startWIB.getUTCMinutes())}`;
+
+            const d2 = pad(endWIB.getUTCDate());
+            const m2 = bulan[endWIB.getUTCMonth()];
+            const y2 = endWIB.getUTCFullYear();
+            const t2 = `${pad(endWIB.getUTCHours())}:${pad(endWIB.getUTCMinutes())}`;
+
+            if (d1 === d2 && m1 === m2 && y1 === y2) {
+                return `${d1} ${m1} ${y1}, ${t1} - ${t2} WIB`;
+            }
+            return `${d1} ${m1} ${y1} ${t1} - ${d2} ${m2} ${y2} ${t2} WIB`;
+        }
+
+        function updateDropdownOptionText(filename, titleRangeStr) {
+            const cleaned = cleanTitleRange(titleRangeStr);
+            if (!cleaned) return;
+            const dropdown = document.getElementById('baserun-dropdown');
+            if (!dropdown) return;
+
+            for (let i = 0; i < dropdown.options.length; i++) {
+                const opt = dropdown.options[i];
+                if (opt.value === filename) {
+                    opt.text = (i === 0) ? `${cleaned} (Terbaru)` : cleaned;
+                    break;
+                }
+            }
         }
 
         // ================= KONTROL TAB & INTERAKSI =================
@@ -703,7 +836,6 @@
             document.getElementById('view-forecast').classList.toggle('active', tabName === 'forecast');
             document.getElementById('view-validation').classList.toggle('active', tabName === 'validation');
 
-            // Penting untuk Leaflet: hitung ulang ukuran kontainer peta saat tab validasi dibuka
             if (tabName === 'validation') {
                 setTimeout(() => {
                     if (mapSpeed) mapSpeed.invalidateSize();
@@ -732,6 +864,23 @@
             if (rawForecastData) renderForecastView(rawForecastData);
         }
 
+        function toggleMobileChartExpand() {
+            mobileChartExpanded = !mobileChartExpanded;
+            const outer = document.getElementById('forecast-scroll-outer');
+            const btn = document.getElementById('btn-expand-chart');
+            const lbl = document.getElementById('expand-chart-label');
+
+            outer.classList.toggle('expanded', mobileChartExpanded);
+            btn.classList.toggle('active', mobileChartExpanded);
+            lbl.innerText = mobileChartExpanded ? 'Pas Layar' : 'Perlebar';
+
+            if (rawForecastData) {
+                // Destroy & buat ulang kanvas agar lebar responsif langsung akurat
+                if (forecastChartObj) { forecastChartObj.destroy(); forecastChartObj = null; }
+                renderForecastView(rawForecastData);
+            }
+        }
+
         function copyNarrative() {
             const text = document.getElementById('forecast-summary').innerText;
             const range = document.getElementById('forecast-range').innerText;
@@ -741,32 +890,19 @@
             navigator.clipboard.writeText(payload).then(() => {
                 const lbl = document.getElementById('copy-btn-label');
                 lbl.innerText = 'Tersalin!';
-                setTimeout(() => { lbl.innerText = 'Salin Buletin'; }, 1800);
+                setTimeout(() => { lbl.innerText = 'Salin Teks'; }, 1800);
             });
         }
 
-        function downloadForecastCSV() {
-            if (!rawForecastData || !rawForecastData.waktu || rawForecastData.waktu.length === 0) return;
-            const dropdown = document.getElementById('baserun-dropdown');
-            const baseLabel = dropdown.value || 'marlin_forecast';
-
-            let csv = 'Jam_WIB,Kecepatan_ms,Kecepatan_Knot,Arah,Status\n';
-            rawForecastData.waktu.forEach((jam, idx) => {
-                const vMs = rawForecastData.kecepatan[idx];
-                const vKt = (vMs * 1.94384).toFixed(2);
-                const dir = rawForecastData.arah_titik ? rawForecastData.arah_titik[idx] : '-';
-                const st = getRiskStatus(vMs).text;
-                csv += `${jam},${vMs.toFixed(2)},${vKt},${dir},${st}\n`;
-            });
-
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `Prakiraan_${baseLabel.replace(/[^a-zA-Z0-9_-]/g, '_')}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
-        }
+        // Re-adjust layout grafik saat rotasi layar HP
+        let resizeTimer = null;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                if (rawForecastData) renderForecastView(rawForecastData);
+                if (rawValidationData) renderValidationView(rawValidationData);
+            }, 220);
+        });
 
         // ================= FETCH BASERUN =================
         async function loadBaseruns() {
@@ -784,11 +920,26 @@
                 fileList.forEach((file, index) => {
                     const option = document.createElement('option');
                     option.value = file.filename;
-                    option.text = index === 0 ? `${file.label} (Terbaru)` : file.label;
+                    const readableRange = estimateForecastRangeFromBaserun(file.label || file.filename);
+                    option.text = index === 0 ? `${readableRange} (Terbaru)` : readableRange;
                     dropdown.appendChild(option);
                 });
 
                 loadAllDataForBaserun(fileList[0].filename);
+
+                // Sinkronkan label dropdown lainnya dengan title_range asli dari server di latar belakang
+                const prefetchSlice = fileList.slice(1, 12);
+                prefetchSlice.forEach(file => {
+                    fetch(`${BASE_API_URL}/api/forecast-12h?filename=${encodeURIComponent(file.filename)}`)
+                        .then(r => r.ok ? r.json() : null)
+                        .then(d => {
+                            if (d && d.title_range) {
+                                updateDropdownOptionText(file.filename, d.title_range);
+                            }
+                        })
+                        .catch(() => {});
+                });
+
                 dropdown.addEventListener('change', function() {
                     loadAllDataForBaserun(this.value);
                 });
@@ -809,6 +960,12 @@
                 const response = await fetch(`${BASE_API_URL}/api/forecast-12h?filename=${encodeURIComponent(filename)}`);
                 if (!response.ok) throw new Error("API Forecast gagal");
                 rawForecastData = await response.json();
+
+                // Pastikan teks pada dropdown sama persis dengan tulisan rentang di Prakiraan Arus 12 Jam
+                if (rawForecastData.title_range) {
+                    updateDropdownOptionText(filename, rawForecastData.title_range);
+                }
+
                 renderForecastView(rawForecastData);
             } catch (err) {
                 console.error("Gagal memuat grafik prakiraan:", err);
@@ -849,6 +1006,7 @@
             const dropdown = document.getElementById('baserun-dropdown');
             const isLatestBaserun = (dropdown.selectedIndex === 0);
             const isDataMissing = (!data.waktu || data.waktu.length === 0);
+            const isCompact = isCompactMobileChart();
 
             rangeEl.innerText = data.title_range || '';
 
@@ -890,12 +1048,12 @@
             const pointColors = data.kecepatan.map(v => getRiskStatus(v).point);
             const factor = currentUnit === 'knot' ? 1.94384 : 1;
 
-            let yMaxGlobal = Math.max(...convertedSpeeds) + (1.35 * factor);
+            let yMaxGlobal = Math.max(...convertedSpeeds) + ((isCompact ? 1.45 : 1.35) * factor);
             if (showThresholds) {
-                yMaxGlobal = Math.max(yMaxGlobal, 2.85 * factor);
+                yMaxGlobal = Math.max(yMaxGlobal, 2.9 * factor);
             }
 
-            // Blok Anotasi 3 Jam
+            // Blok Anotasi 3 Jam (Adaptif Desktop vs Mobile)
             const dinamicAnnotations = {};
             if (data.anotasi_blok) {
                 data.anotasi_blok.forEach((blok, index) => {
@@ -904,19 +1062,35 @@
                     const boxMin = startIndex - 0.5;
                     const boxMax = endIndex + 0.5;
                     const boxCenter = (startIndex + endIndex) / 2;
-                    const bgColor = (index % 2 === 0) ? 'rgba(255, 255, 255, 0.035)' : 'rgba(0, 0, 0, 0)';
+                    const bgColor = (index % 2 === 0) ? 'rgba(255, 255, 255, 0.038)' : 'rgba(0, 0, 0, 0)';
 
                     dinamicAnnotations[`box${index}`] = {
                         type: 'box', xMin: boxMin, xMax: boxMax, backgroundColor: bgColor, borderWidth: 0
                     };
-                    dinamicAnnotations[`lbl${index}`] = {
-                        type: 'label', xValue: boxCenter, yValue: yMaxGlobal - (0.28 * factor),
-                        content: [`Maks: ${conv(blok.max_v).toFixed(2)} ${unitStr()}`, `Arah: ${blok.arah}`],
-                        color: '#e2e8f0', textAlign: 'center',
-                        font: [
+
+                    // Di layar HP ringkas teks blok agar 4 kolom tidak saling bertumpukan
+                    const lblContent = isCompact
+                        ? [`${conv(blok.max_v).toFixed(2)} ${unitStr()}`, blockDirMobile(blok.arah)]
+                        : [`Maks: ${conv(blok.max_v).toFixed(2)} ${unitStr()}`, `Arah: ${blok.arah}`];
+
+                    const lblFonts = isCompact
+                        ? [
+                            { family: 'JetBrains Mono', size: 9.5, weight: '700' },
+                            { family: 'Inter', size: 9, weight: '500' }
+                          ]
+                        : [
                             { family: 'JetBrains Mono', size: 11, weight: '700' },
                             { family: 'Inter', size: 10.5, weight: '500' }
-                        ]
+                          ];
+
+                    dinamicAnnotations[`lbl${index}`] = {
+                        type: 'label',
+                        xValue: boxCenter,
+                        yValue: yMaxGlobal - ((isCompact ? 0.24 : 0.28) * factor),
+                        content: lblContent,
+                        color: '#e2e8f0',
+                        textAlign: 'center',
+                        font: lblFonts
                     };
                 });
             }
@@ -935,20 +1109,36 @@
                         label: {
                             display: true, content: lv.label, position: 'start',
                             backgroundColor: 'rgba(9, 14, 26, 0.85)', color: lv.color,
-                            font: { family: 'JetBrains Mono', size: 9.5, weight: '700' },
-                            padding: { x: 6, y: 2 }, borderRadius: 4
+                            font: { family: 'JetBrains Mono', size: isCompact ? 8.5 : 9.5, weight: '700' },
+                            padding: { x: 5, y: 2 }, borderRadius: 4
                         }
                     };
                 });
             }
 
+            // DataLabels Anti-Tumpuk di HP: selang-seling Atas/Bawah + auto collision detection
             const dataLabelsConfig = {
-                display: true, align: 'top', offset: 7, color: '#f8fafc',
-                font: { family: 'JetBrains Mono', size: 11, weight: '600' },
+                display: isCompact ? 'auto' : true,
+                clamp: true,
+                align: function(ctx) {
+                    if (!isCompact) return 'top';
+                    const val = ctx.dataset.data[ctx.dataIndex];
+                    if (val < 0.45 * factor) return 'top';
+                    return ctx.dataIndex % 2 === 0 ? 'top' : 'bottom';
+                },
+                offset: isCompact ? 5 : 7,
+                padding: isCompact ? 3 : 4,
+                color: '#f8fafc',
+                textAlign: 'center',
+                font: {
+                    family: 'JetBrains Mono',
+                    size: isCompact ? 9 : 11,
+                    weight: '600'
+                },
                 formatter: function(value, context) {
                     if (!data.arah_titik) return value.toFixed(2);
                     const dir = data.arah_titik[context.dataIndex];
-                    return [value.toFixed(2), shortDirLabel(dir)];
+                    return [value.toFixed(2), shortDirLabel(dir, isCompact)];
                 }
             };
 
@@ -970,19 +1160,29 @@
                 }
             };
 
+            const xTicksConfig = {
+                color: '#94a3b8',
+                maxRotation: 0,
+                autoSkip: true,
+                maxTicksLimit: isCompact ? 6 : 12,
+                font: { family: 'JetBrains Mono', size: isCompact ? 10 : 11 }
+            };
+
             if (forecastChartObj) {
                 forecastChartObj.data.labels = data.waktu;
                 forecastChartObj.data.datasets[0].data = convertedSpeeds;
                 forecastChartObj.data.datasets[0].pointBackgroundColor = pointColors;
                 forecastChartObj.data.datasets[0].pointBorderColor = pointColors;
+                forecastChartObj.data.datasets[0].pointRadius = isCompact ? 3.5 : 4.5;
                 forecastChartObj.data.datasets[0].datalabels = dataLabelsConfig;
+                forecastChartObj.options.scales.x.ticks = xTicksConfig;
                 forecastChartObj.options.scales.y.suggestedMax = yMaxGlobal;
                 forecastChartObj.options.plugins.annotation.annotations = dinamicAnnotations;
                 forecastChartObj.options.plugins.tooltip = tooltipConfig;
                 forecastChartObj.update();
             } else {
                 const ctx = document.getElementById('forecastChart').getContext('2d');
-                const grad = ctx.createLinearGradient(0, 0, 0, 320);
+                const grad = ctx.createLinearGradient(0, 0, 0, 310);
                 grad.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
                 grad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
 
@@ -995,17 +1195,19 @@
                             data: convertedSpeeds,
                             borderColor: '#38bdf8',
                             backgroundColor: grad,
-                            borderWidth: 2.8, fill: true, tension: 0.38,
+                            borderWidth: isCompact ? 2.4 : 2.8,
+                            fill: true, tension: 0.38,
                             pointBackgroundColor: pointColors,
                             pointBorderColor: pointColors,
-                            pointRadius: 4.5, pointHoverRadius: 6.5,
+                            pointRadius: isCompact ? 3.5 : 4.5,
+                            pointHoverRadius: 6,
                             datalabels: dataLabelsConfig
                         }]
                     },
                     options: {
                         responsive: true, maintainAspectRatio: false,
-                        animation: { duration: 550 },
-                        layout: { padding: { top: 18 } },
+                        animation: { duration: 450 },
+                        layout: { padding: { top: 14, left: 2, right: 4 } },
                         plugins: {
                             legend: { display: false },
                             annotation: { annotations: dinamicAnnotations },
@@ -1013,13 +1215,14 @@
                         },
                         scales: {
                             x: {
-                                ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 11 } },
+                                ticks: xTicksConfig,
                                 grid: { display: false }, offset: true
                             },
                             y: {
-                                ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 11 } },
-                                grid: { color: 'rgba(148, 163, 184, 0.08)' },
-                                suggestedMin: 0, suggestedMax: yMaxGlobal
+                                min: 0,
+                                suggestedMax: yMaxGlobal,
+                                ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: isCompact ? 10 : 11 } },
+                                grid: { color: 'rgba(148, 163, 184, 0.08)' }
                             }
                         }
                     }
@@ -1041,6 +1244,7 @@
 
         function renderValidationView(data) {
             document.getElementById('validation-range').innerText = data.title_range || '';
+            const isMobile = isMobileScreen();
 
             if (!data.waktu || data.waktu.length === 0) {
                 document.getElementById('no-data-validation').style.display = 'flex';
@@ -1050,7 +1254,7 @@
             }
             document.getElementById('no-data-validation').style.display = 'none';
 
-            // 1. Penyaringan Titik Per Jam (Sesuai aturan >= 9 per 3 jam atau >= 3 per jam)
+            // 1. Penyaringan Titik Per Jam
             const observasiTersaringMs = new Array(data.observasi.length).fill(null);
             data.anotasi_blok.forEach((blok, index) => {
                 const startIndex = index * 3;
@@ -1077,10 +1281,10 @@
             const maxPred = Math.max(...predConverted);
             const validObsConv = obsConverted.filter(n => n !== null && !isNaN(n));
             const maxObs = validObsConv.length > 0 ? Math.max(...validObsConv) : 0;
-            let yMaxGlobal = Math.max(maxPred, maxObs) + (0.85 * factor);
+            let yMaxGlobal = Math.max(maxPred, maxObs) + (0.9 * factor);
             if (!isFinite(yMaxGlobal) || isNaN(yMaxGlobal)) yMaxGlobal = 3.0 * factor;
 
-            // 2. Anotasi Blok 3 Jam
+            // 2. Anotasi Blok 3 Jam (Anti-Tumpuk di HP)
             const dinamicAnnotations = {};
             data.anotasi_blok.forEach((blok, index) => {
                 const startIndex = index * 3;
@@ -1122,25 +1326,34 @@
                             if (dirCount[d] > maxCount) { maxCount = dirCount[d]; dominantDir = d; }
                         });
 
-                        teksObs = `Obs: ${maxSpeedBlock.toFixed(2)} ${unitStr()}`;
-                        teksArah = `Arah: ${dominantDir}`;
+                        teksObs = isMobile
+                            ? `${maxSpeedBlock.toFixed(2)} ${unitStr()}`
+                            : `Obs: ${maxSpeedBlock.toFixed(2)} ${unitStr()}`;
+                        teksArah = isMobile
+                            ? blockDirMobile(dominantDir)
+                            : `Arah: ${dominantDir}`;
                     } else {
-                        teksObs = 'Data Kosong';
+                        teksObs = isMobile ? 'Kosong' : 'Data Kosong';
                         labelColor = '#64748b';
                     }
                 } else {
-                    teksObs = 'Data < 50%';
+                    teksObs = isMobile ? '< 50%' : 'Data < 50%';
                     labelColor = '#64748b';
                 }
+
+                const fontArr = teksArah
+                    ? [
+                        { family: 'JetBrains Mono', size: isMobile ? 9.5 : 11, weight: '700' },
+                        { family: 'Inter', size: isMobile ? 9 : 10.5, weight: '500' }
+                      ]
+                    : [{ family: 'Inter', size: isMobile ? 9 : 10.5, weight: '500' }];
 
                 dinamicAnnotations[`box${index}`] = { type: 'box', xMin: boxMin, xMax: boxMax, backgroundColor: bgColor, borderWidth: 0 };
                 dinamicAnnotations[`lbl${index}`] = {
                     type: 'label', xValue: boxCenter, yValue: yMaxGlobal - (0.2 * factor),
                     content: teksArah ? [teksObs, teksArah] : [teksObs],
                     color: labelColor, textAlign: 'center',
-                    font: teksArah
-                        ? [{ family: 'JetBrains Mono', size: 11, weight: '700' }, { family: 'Inter', size: 10.5, weight: '500' }]
-                        : [{ family: 'Inter', size: 10.5, weight: '500' }]
+                    font: fontArr
                 };
             });
 
@@ -1186,12 +1399,19 @@
                 }
             };
 
+            const xTicksVal = {
+                color: '#94a3b8', maxRotation: 0, autoSkip: true,
+                maxTicksLimit: isMobile ? 6 : 12,
+                font: { family: 'JetBrains Mono', size: isMobile ? 10 : 11 }
+            };
+
             if (validationChartObj) {
                 validationChartObj.data.labels = data.waktu;
                 validationChartObj.data.datasets[0].data = predConverted;
                 validationChartObj.data.datasets[0].arah = data.arah_pred_titik;
                 validationChartObj.data.datasets[1].data = obsConverted;
                 validationChartObj.data.datasets[1].arah = data.arah_obs_titik;
+                validationChartObj.options.scales.x.ticks = xTicksVal;
                 validationChartObj.options.scales.y.suggestedMax = yMaxGlobal;
                 validationChartObj.options.plugins.annotation.annotations = dinamicAnnotations;
                 validationChartObj.options.plugins.tooltip.callbacks = tooltipCallbacks;
@@ -1212,15 +1432,15 @@
                             {
                                 label: 'Observasi HF Radar', data: obsConverted, arah: data.arah_obs_titik,
                                 borderColor: '#f43f5e', backgroundColor: 'rgba(244, 63, 94, 0.12)',
-                                borderWidth: 2.8, fill: true, tension: 0.38,
+                                borderWidth: 2.6, fill: true, tension: 0.38,
                                 pointBackgroundColor: '#e11d48', pointRadius: 4, spanGaps: true, pointHoverRadius: 6
                             }
                         ]
                     },
                     options: {
                         responsive: true, maintainAspectRatio: false,
-                        animation: { duration: 550 },
-                        layout: { padding: { top: 16, bottom: 8 } },
+                        animation: { duration: 450 },
+                        layout: { padding: { top: 14, bottom: 6 } },
                         plugins: {
                             legend: {
                                 display: true, position: 'bottom',
@@ -1240,13 +1460,13 @@
                         },
                         scales: {
                             x: {
-                                ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 11 } },
+                                ticks: xTicksVal,
                                 grid: { display: false }, offset: true
                             },
                             y: {
-                                ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 11 } },
-                                grid: { color: 'rgba(148, 163, 184, 0.08)' },
-                                suggestedMin: 0, suggestedMax: yMaxGlobal
+                                min: 0, suggestedMax: yMaxGlobal,
+                                ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: isMobile ? 10 : 11 } },
+                                grid: { color: 'rgba(148, 163, 184, 0.08)' }
                             }
                         }
                     }
@@ -1302,11 +1522,9 @@
             document.getElementById('rmse-speed-unit').innerText = unitStr();
             document.getElementById('rmse-dir-val').innerText = data.avg_dir.toFixed(1);
 
-            // Update mini-pill di tombol Tab Evaluasi & Validasi
             const tabPill = document.getElementById('tab-rmse-pill');
             tabPill.innerText = `RMSE: ${dispRmseSpeed} ${unitStr()}`;
 
-            // Update Legenda Kecepatan sesuai unit aktif
             document.getElementById('legend-speed-title').innerText = `Batas Error (${unitStr()})`;
             document.getElementById('legend-speed-labels').innerHTML = currentUnit === 'knot'
                 ? '<span>0</span><span>0.39</span><span>0.78+</span>'
