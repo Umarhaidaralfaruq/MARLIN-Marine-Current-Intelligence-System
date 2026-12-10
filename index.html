@@ -4,623 +4,964 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>MARLIN - Marine Current Intelligence System</title>
-	<!-- PWA Meta Tags -->
-	<link rel="manifest" href="manifest.json">
-	<meta name="theme-color" content="#0f172a">
-	<link rel="apple-touch-icon" href="logo_bmkg2.png">
-	<meta name="apple-mobile-web-app-capable" content="yes">
-	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <!-- PWA Meta Tags -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="apple-touch-icon" href="logo_bmkg2.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="icon" href="logo_bmkg2.png" type="image/png">
-    
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Leaflet & Velocity CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-velocity@1.9.0/dist/leaflet-velocity.min.css" />
-    
+
     <style>
-        .port-data-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 15px;
-            margin-top: 4px;
-        }
-        .port-metric-main {
-            display: flex;
-            align-items: baseline;
-            gap: 6px;
+        :root {
+            --bg-glass: rgba(15, 23, 42, 0.74);
+            --bg-glass-strong: rgba(15, 23, 42, 0.88);
+            --bg-card-inner: rgba(30, 41, 59, 0.45);
+            --border-glass: rgba(255, 255, 255, 0.12);
+            --border-highlight: rgba(56, 189, 248, 0.45);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-cyan: #38bdf8;
+            --radius-lg: 14px;
+            --radius-md: 10px;
+            --radius-pill: 999px;
         }
 
-        /* LOADING SPINNER */
-        #loader-overlay {
-            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh;
-            background: rgba(15,23,42,0.6); backdrop-filter: blur(3px);
-            z-index: 9999; display: flex; flex-direction: column;
-            justify-content: center; align-items: center; color: white;
-            opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+        * { box-sizing: border-box; }
+
+        body, html {
+            margin: 0; padding: 0; height: 100%;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            overflow: hidden; background-color: #090d16; color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
         }
-        #loader-overlay.active { opacity: 1; pointer-events: auto; }
-        
+
+        #map {
+            width: 100vw; height: 100vh;
+            position: absolute; top: 0; left: 0; z-index: 1; cursor: crosshair;
+        }
+        .leaflet-control-attribution { display: none !important; }
+
+        /* GLASSMORPHISM BASE */
+        .glass-panel {
+            background: var(--bg-glass);
+            backdrop-filter: blur(16px) saturate(160%);
+            -webkit-backdrop-filter: blur(16px) saturate(160%);
+            border: 1px solid var(--border-glass);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            pointer-events: auto;
+        }
+
+        .mono-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ================= LOADING PILL (NON-INTRUSIVE TOP CENTER) ================= */
+        #loader-overlay {
+            position: absolute; top: 14px; left: 50%; transform: translateX(-50%) translateY(-10px);
+            z-index: 9999; display: flex; align-items: center; gap: 10px;
+            padding: 8px 16px; border-radius: var(--radius-pill);
+            background: var(--bg-glass-strong); backdrop-filter: blur(12px);
+            border: 1px solid var(--border-highlight);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            font-size: 0.78rem; font-weight: 600; color: var(--text-primary);
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        #loader-overlay.active {
+            opacity: 1; transform: translateX(-50%) translateY(0);
+        }
         .spinner {
-            width: 50px; height: 50px; border: 5px solid rgba(56, 189, 248, 0.2);
-            border-top-color: #38bdf8; border-radius: 50%;
-            animation: spin 1s linear infinite; margin-bottom: 15px;
+            width: 15px; height: 15px;
+            border: 2px solid rgba(56, 189, 248, 0.25);
+            border-top-color: var(--accent-cyan);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
         }
         @keyframes spin { 100% { transform: rotate(360deg); } }
 
-        body, html { margin: 0; padding: 0; height: 100%; font-family: 'Segoe UI', Tahoma, sans-serif; overflow: hidden; background-color: #0f172a;}
-        #map { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; cursor: default; }
-        .leaflet-control-attribution { display: none !important; }
-
-        .ui-top-left { position: absolute; top: 15px; left: 15px; z-index: 1000; pointer-events: none; }
-        .ui-right-bottom { position: absolute; bottom: 20px; right: 15px; z-index: 1000; pointer-events: none; }
-        
-        .bottom-wrapper {
-            position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
-            z-index: 1000; width: 90vw; max-width: 700px; display: flex; flex-direction: column; gap: 8px; 
-            opacity: 0.25; transition: opacity 0.4s ease-in-out; pointer-events: auto; 
+        /* ================= HEADER KIRI ATAS (COMPACT PILL) ================= */
+        .ui-top-left {
+            position: absolute; top: 14px; left: 14px; z-index: 1000;
+            pointer-events: none;
         }
-        .bottom-wrapper:hover { opacity: 1; }
-
-        .glass-theme {
-            background: linear-gradient(135deg, rgba(15,23,42,0.65) 0%, rgba(2,6,23,0.75) 100%);
-            border: 1px solid rgba(148,163,184,0.25); border-radius: 8px;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.4); backdrop-filter: blur(12px); color: white; pointer-events: auto;
+        .header-card {
+            display: inline-flex; align-items: center; gap: 10px;
+            padding: 7px 14px 7px 10px;
+            border-radius: var(--radius-lg);
         }
-
-        .header-card { display: flex; align-items: center; padding: 8px 15px; gap: 12px; width: max-content; }
-        .header-card img { height: 35px; width: auto; }
-        .header-card h1 { margin: 0; font-size: 1.2em; font-weight: bold; color: #f8fafc; letter-spacing: 1px;}
-        .header-card p { margin: 0; font-size: 0.65em; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;}
-
-        .legend-card { padding: 10px 15px; width: 220px; }
-        .legend-title { text-align: center; font-size: 0.75em; font-weight: bold; color: #cbd5e1; margin-bottom: 6px; }
-        .legend-gradient { height: 8px; border-radius: 4px; background: linear-gradient(to right, #0000ff, #00ffff, #00ff00, #ffff00, #ffa500, #ff0000, #4b0082); box-shadow: inset 0 1px 3px rgba(0,0,0,0.5); }
-        .legend-labels { display: flex; justify-content: space-between; font-size: 0.7em; color: #94a3b8; margin-top: 4px; font-weight: bold; }
-
-        .dashboard-panel { display: flex; gap: 12px; width: 100%; }
-        .port-card { flex: 1; padding: 10px 15px; } 
-
-        .port-header {
-            display: flex; justify-content: space-between; align-items: center;
-            border-bottom: 1px solid rgba(148,163,184,0.2); padding-bottom: 6px; margin-bottom: 8px;
+        .header-card img {
+            height: 28px; width: auto; display: block;
         }
-        .port-title { font-size: 0.9em; font-weight: bold; letter-spacing: 0.5px; margin: 0; color: #e2e8f0; }
-        
-        .status-badge {
-            padding: 2px 8px; border-radius: 20px; font-size: 0.7em; font-weight: bold;
-            display: inline-flex; align-items: center; gap: 5px; color: white; background-color: #22c55e;
+        .brand-text {
+            display: flex; flex-direction: column; line-height: 1.1;
         }
-        .status-dot { width: 6px; height: 6px; border-radius: 50%; background: white; opacity: 0.8; }
-
-        .data-columns { display: flex; justify-content: space-between; gap: 10px; }
-        .data-col { flex: 1; }
-        .col-title { font-size: 0.7em; color: #94a3b8; margin-bottom: 2px; display: flex; align-items: center; }
-        .speed-val { font-size: 1.5em; font-weight: bold; color: white; display: flex; align-items: baseline; gap: 4px; line-height: 1; margin-bottom: 4px; }
-        .speed-unit { font-size: 0.45em; color: #94a3b8; font-weight: normal; }
-        .speed-detail { font-size: 0.7em; color: #94a3b8; line-height: 1.2;}
-        .speed-detail strong { color: white; }
-
-        .time-nav-panel { display: flex; gap: 8px; width: 100%; }
-        .nav-btn, .time-display-box {
-            padding: 8px 15px; color: #e2e8f0; font-weight: bold; font-size: 0.8em; display: flex; align-items: center; justify-content: center;
-            transition: all 0.2s ease; cursor: pointer;
-            white-space: nowrap;
+        .brand-title-row {
+            display: flex; align-items: center; gap: 6px;
         }
-        .nav-btn:hover { background: rgba(30,41,59,0.85); border-color: rgba(148,163,184,0.5); }
-        .nav-btn:active { transform: scale(0.98); }
-        .nav-btn-prev { flex: 3; }
-        .nav-btn-reset { flex: 1; font-size: 1em; }
-        .time-display-box { flex: 5; cursor: default; } 
-        .nav-btn-next { flex: 3; }
-        .time-display-box span { color: #38bdf8; margin-right: 6px; } 
-
-        /* TOOLTIP KURSOR MELAYANG */
-        .leaflet-control-velocity {
-            position: fixed !important; pointer-events: none !important; 
-            background: rgba(15, 23, 42, 0.85) !important; border: 1px solid rgba(56, 189, 248, 0.5) !important;
-            border-radius: 6px !important; padding: 6px 12px !important; color: #e2e8f0 !important;
-            font-weight: bold !important; font-size: 0.85em !important; box-shadow: 0 4px 15px rgba(0,0,0,0.4) !important;
-            backdrop-filter: blur(4px) !important; z-index: 9999 !important; margin: 0 !important;
-            opacity: 0; transition: opacity 0.2s ease-in-out; transform: translate(15px, 15px); 
+        .header-card h1 {
+            margin: 0; font-size: 0.98rem; font-weight: 700;
+            letter-spacing: 0.8px; color: var(--text-primary);
+        }
+        .header-card p {
+            margin: 2px 0 0 0; font-size: 0.62rem; font-weight: 500;
+            color: var(--text-secondary); letter-spacing: 0.4px;
+            text-transform: uppercase;
         }
 
-        /* PANEL GRAFIK (KANAN ATAS) */
+        /* BADGE DATA TIDAK UPDATE (INLINE COMPACT) */
+        .outdated-warning {
+            display: none; align-items: center; gap: 5px;
+            background: rgba(239, 68, 68, 0.16);
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            color: #fca5a5;
+            padding: 4px 9px; border-radius: var(--radius-pill);
+            font-size: 0.65rem; font-weight: 600; letter-spacing: 0.3px;
+            margin-left: 4px; white-space: nowrap;
+        }
+        .outdated-warning svg {
+            width: 12px; height: 12px; color: #f87171; flex-shrink: 0;
+        }
+
+        /* ================= KANAN ATAS: FORECASTER BUTTON ================= */
+        .ui-top-right {
+            position: absolute; top: 14px; right: 14px; z-index: 1000;
+        }
+        .forecaster-btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 8px 13px; border-radius: var(--radius-pill);
+            color: #cbd5e1; font-size: 0.72rem; font-weight: 600;
+            text-decoration: none; letter-spacing: 0.4px;
+            transition: all 0.2s ease;
+        }
+        .forecaster-btn:hover {
+            color: var(--accent-cyan);
+            border-color: var(--border-highlight);
+            background: var(--bg-glass-strong);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(56, 189, 248, 0.2);
+        }
+        .forecaster-icon {
+            height: 16px; width: 16px; border-radius: 50%;
+            object-fit: cover; mix-blend-mode: lighten;
+        }
+
+        /* ================= PANEL GRAFIK KLIK PETA ================= */
         .chart-panel {
-            position: absolute; top: 15px; right: 15px; z-index: 1000; width: 400px; padding: 15px;
+            position: absolute; top: 58px; right: 14px; z-index: 1000;
+            width: 360px; padding: 12px 14px;
+            border-radius: var(--radius-lg);
             display: none; flex-direction: column;
         }
         .chart-header {
-            display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
-            font-size: 0.85em; font-weight: bold; border-bottom: 1px solid rgba(148,163,184,0.2); padding-bottom: 8px; color: #e2e8f0;
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 10px; padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-glass);
+            font-size: 0.78rem; font-weight: 600; color: var(--text-primary);
         }
-        .chart-title-box { display: flex; align-items: center; gap: 8px; }
-        .close-btn { background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 1.2em; transition: 0.2s; }
-        .close-btn:hover { color: #ef4444; }
+        .chart-title-box {
+            display: flex; align-items: center; gap: 7px;
+        }
+        .chart-title-box svg { color: var(--accent-cyan); width: 15px; height: 15px; }
+        .close-btn {
+            background: rgba(255, 255, 255, 0.06); border: none; color: var(--text-secondary);
+            width: 24px; height: 24px; border-radius: 6px;
+            display: inline-flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: all 0.15s ease;
+        }
+        .close-btn:hover { background: rgba(239, 68, 68, 0.2); color: #f87171; }
 
-        /* ================= MODE FORECASTER (KANAN ATAS) ================= */
-        .ui-top-right { position: absolute; top: 15px; right: 15px; z-index: 1000; }
-        .forecaster-btn {
-            background: linear-gradient(135deg, rgba(15,23,42,0.3) 0%, rgba(2,6,23,0.4) 100%);
-            border: 1px solid rgba(148,163,184,0.1); border-radius: 8px;
-            padding: 8px 15px; color: #94a3b8; font-size: 0.75em; font-weight: bold;
-            cursor: pointer; display: flex; align-items: center; gap: 8px;
-            backdrop-filter: blur(4px); box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-            text-decoration: none; letter-spacing: 0.5px;
-            
-            /* Kunci agar sangat transparan seperti bunglon */
-            opacity: 0.15; 
-            transition: all 0.3s ease;
+        /* ================= LEGENDA KANAN BAWAH ================= */
+        .ui-right-bottom {
+            position: absolute; bottom: 16px; right: 14px; z-index: 1000;
+            pointer-events: none;
         }
-        
-        /* Muncul timbul dan menyala saat disorot kursor */
-        .forecaster-btn:hover {
-            opacity: 1; 
-            color: #38bdf8; 
-            border-color: rgba(56, 189, 248, 0.5);
-            background: linear-gradient(135deg, rgba(15,23,42,0.75) 0%, rgba(2,6,23,0.85) 100%);
-            transform: scale(1.05);
-            box-shadow: 0 0 15px rgba(56, 189, 248, 0.3);
+        .legend-card {
+            padding: 8px 12px; width: 175px;
+            border-radius: var(--radius-md);
+        }
+        .legend-title {
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 0.68rem; font-weight: 600; color: #cbd5e1; margin-bottom: 5px;
+        }
+        .legend-unit { color: var(--text-secondary); font-weight: 500; }
+        .legend-gradient {
+            height: 6px; border-radius: var(--radius-pill);
+            background: linear-gradient(to right, #2563eb, #06b6d4, #22c55e, #eab308, #f97316, #ef4444, #7e22ce);
+        }
+        .legend-labels {
+            display: flex; justify-content: space-between;
+            font-size: 0.62rem; color: var(--text-secondary); margin-top: 4px; font-weight: 600;
         }
 
-        .forecaster-icon {
-            height: 18px; /* Ukuran default di layar PC */
-            width: auto;
-            border-radius: 50%; /* Memotong sudut tajam pada gambar */
-            mix-blend-mode: lighten; /* Trik agar background gelap gambar menyatu dengan tombol */
-            transition: all 0.3s ease;
+        /* ================= FLOATING DOCK BAWAH (COMPACT UNIFIED) ================= */
+        .bottom-wrapper {
+            position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+            z-index: 1000; width: 92vw; max-width: 620px;
+            display: flex; flex-direction: column; gap: 6px;
+            pointer-events: none;
         }
 
-        /* Geser panel grafik sedikit ke bawah agar tidak menabrak tombol ini saat terbuka */
-        .chart-panel { top: 60px; }
-
-        /* BADGE DATA TIDAK UPDATE */
-        .outdated-warning {
-            display: none;
-            background: rgba(239, 68, 68, 0.2);
-            border: 1px solid rgba(239, 68, 68, 0.5);
-            color: #f87171;
-            padding: 4px 10px;
-            border-radius: 6px;
-            font-size: 0.75em;
-            font-weight: bold;
-            margin-top: 6px;
-            align-items: center;
-            gap: 6px;
-            box-shadow: 0 0 10px rgba(239, 68, 68, 0.1);
+        .dock-container {
+            padding: 10px;
+            border-radius: var(--radius-lg);
+            display: flex; flex-direction: column; gap: 8px;
         }
-    
-        /* ================= TOMBOL TOGGLE & ANIMASI PANEL ================= */
+
+        /* TOMBOL TOGGLE MOBILE */
         .toggle-btn {
-            display: none; width: 100%; padding: 6px; text-align: center;
-            font-size: 0.75em; font-weight: bold; cursor: pointer; color: #38bdf8;
-            background: rgba(15,23,42,0.8); border: 1px solid rgba(56, 189, 248, 0.3);
-            border-radius: 6px; margin-bottom: 6px; transition: all 0.3s ease;
-        }
-        .toggle-btn:active { transform: scale(0.98); }
-        .toggle-btn span { font-size: 0.8em; margin-left: 5px; }
-        .dashboard-panel { transition: all 0.3s ease-in-out; }
-        .dashboard-panel.collapsed { display: none !important; }
-
-        /* DEFAULT DESKTOP FULL SCREEN (Layar > 992px) */
-		@media (min-width: 993px) {
-            .toggle-btn { display: none !important; }
-            .dashboard-panel.collapsed { display: flex !important; }
+            display: none; width: 100%; padding: 6px 12px;
+            align-items: center; justify-content: center; gap: 6px;
+            font-size: 0.72rem; font-weight: 600; cursor: pointer;
+            color: var(--accent-cyan); background: var(--bg-glass-strong);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: var(--radius-md);
+            transition: all 0.2s ease;
         }
 
-        /* ================= UI/UX RESPONSIVE KHUSUS LAYAR SEMPIT/HP (≤ 992px) ================= */
-		@media (max-width: 992px) {
-            /* 0. Tampilkan tombol toggle di HP/Setengah Layar & sesuaikan panel */
-            .toggle-btn { display: block; }
-            .bottom-wrapper { width: 95vw; max-width: none; bottom: 10px; gap: 4px; opacity: 0.95 !important; }
-            .dashboard-panel { flex-direction: row; gap: 6px; } 
-
-            /* 1. Legenda dinaikkan drastis agar tidak tertabrak panel bawah (baik saat buka/tutup) */
-            .ui-right-bottom { bottom: 160px; right: 8px; }
-            .legend-card { width: 130px; padding: 6px 8px; }
-            .legend-title { font-size: 0.6em; margin-bottom: 4px; }
-            .legend-labels { font-size: 0.6em; margin-top: 2px; }
-            
-            /* 2. Press ukuran kartu pelabuhan */
-            .port-card { padding: 6px 8px; }
-            .port-header { padding-bottom: 4px; margin-bottom: 4px; }
-            .port-title { font-size: 0.55em; white-space: nowrap; }
-            
-            /* 3. Sembunyikan teks "AMAN/WASPADA" */
-            .status-badge span { display: none; }
-            .status-badge { padding: 3px; min-width: 6px; }
-            .status-dot { margin: 0; }
-            
-            /* 4. Tumpuk data angka ke bawah */
-            .port-data-row { flex-direction: column; align-items: flex-start; gap: 2px; }
-            .col-title { font-size: 0.55em; margin-bottom: 2px; }
-            .speed-val { font-size: 1.1em; margin-bottom: 0; }
-            .speed-unit { font-size: 0.5em; }
-            .speed-detail { font-size: 0.65em !important; }
-            
-            /* 5. Navigasi Waktu - Flex wrap */
-            .time-nav-panel { flex-wrap: wrap; gap: 4px; }
-            .nav-btn { flex: 1 1 auto; padding: 6px 4px; font-size: 0.8em; }
-            .time-display-box { flex: 1 1 100%; padding: 6px 2px; font-size: 0.75em; }
-
-            /* 6. Header & Tombol Forecaster (Logo Saja di HP) */
-            .ui-top-left { top: 8px; left: 8px; transform: scale(0.85); transform-origin: top left; }
-            .ui-top-right { top: 8px; right: 8px; transform: scale(1); transform-origin: top right; } 
-            
-            /* Sembunyikan teks, perbesar logo, dan jadikan tombol melingkar */
-            .forecaster-text { display: none; } 
-            .forecaster-icon { height: 26px; } 
-            .forecaster-btn { padding: 6px; border-radius: 50%; justify-content: center; aspect-ratio: 1/1; } 
-            
-            /* Kembalikan panel grafik ke atas sejajar karena tidak lagi menabrak */
-            .chart-panel { width: calc(100vw - 20px); right: 10px; top: 60px; }
+        /* GRID 2 PELABUHAN */
+        .dashboard-panel {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%;
         }
 
-        /* GAYA UNTUK TEKS LABEL KECEPATAN DI PETA */
-        .speed-label {
+        .port-card {
+            background: var(--bg-card-inner);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: var(--radius-md);
+            padding: 9px 12px;
+            display: flex; flex-direction: column; gap: 6px;
+            transition: border-color 0.2s ease;
+        }
+        .port-card:hover {
+            border-color: rgba(255, 255, 255, 0.16);
+        }
+
+        .port-header {
+            display: flex; justify-content: space-between; align-items: center; gap: 6px;
+        }
+        .port-title-group {
+            display: flex; align-items: center; gap: 6px; min-width: 0;
+        }
+        .port-title {
+            font-size: 0.76rem; font-weight: 700; letter-spacing: 0.4px;
+            margin: 0; color: #e2e8f0; white-space: nowrap;
+        }
+        .port-tz {
+            font-size: 0.62rem; color: var(--text-secondary); font-weight: 500;
+            background: rgba(255, 255, 255, 0.06);
+            padding: 1px 6px; border-radius: 4px; white-space: nowrap;
+        }
+
+        .status-badge {
+            padding: 2px 8px; border-radius: var(--radius-pill);
+            font-size: 0.62rem; font-weight: 700; letter-spacing: 0.4px;
+            display: inline-flex; align-items: center; gap: 5px;
+            color: #fff; background-color: #22c55e; flex-shrink: 0;
+        }
+        .status-dot {
+            width: 5px; height: 5px; border-radius: 50%;
+            background: #ffffff; box-shadow: 0 0 6px rgba(255,255,255,0.9);
+        }
+
+        .port-data-row {
+            display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+        }
+        .port-metric-main {
+            display: flex; align-items: baseline; gap: 5px;
+        }
+        .speed-val {
+            font-size: 1.3rem; font-weight: 700; color: #ffffff;
+            line-height: 1; display: inline-flex; align-items: baseline; gap: 3px;
+        }
+        .speed-unit {
+            font-size: 0.68rem; color: var(--text-secondary); font-weight: 500;
+            font-family: 'Inter', sans-serif;
+        }
+        .speed-knot {
+            font-size: 0.7rem; color: var(--text-secondary);
+        }
+
+        .dir-pill {
+            display: inline-flex; align-items: center; gap: 4px;
+            font-size: 0.72rem; font-weight: 600; color: var(--accent-cyan);
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            padding: 2px 7px; border-radius: 6px; white-space: nowrap;
+        }
+        .dir-arrow {
+            width: 12px; height: 12px; transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            flex-shrink: 0;
+        }
+
+        /* ================= NAVIGASI WAKTU & TIMELINE SCRUBBER ================= */
+        .time-control-bar {
+            display: flex; flex-direction: column; gap: 6px;
+            padding-top: 2px;
+        }
+
+        .scrubber-row {
+            display: flex; align-items: center; gap: 8px; padding: 0 2px;
+        }
+        .time-slider {
+            -webkit-appearance: none; appearance: none;
+            width: 100%; height: 4px; border-radius: 999px;
+            background: rgba(148, 163, 184, 0.25);
+            outline: none; cursor: pointer;
+        }
+        .time-slider::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none;
+            width: 13px; height: 13px; border-radius: 50%;
+            background: var(--accent-cyan);
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+            cursor: pointer; transition: transform 0.15s ease;
+        }
+        .time-slider::-webkit-slider-thumb:hover { transform: scale(1.2); }
+        .time-slider::-moz-range-thumb {
+            width: 13px; height: 13px; border-radius: 50%;
+            background: var(--accent-cyan); border: 2px solid #ffffff;
+            cursor: pointer;
+        }
+
+        .time-nav-panel {
+            display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        }
+
+        .nav-group {
+            display: flex; align-items: center; gap: 5px;
+        }
+
+        .icon-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #e2e8f0; border-radius: 8px;
+            height: 30px; padding: 0 10px;
+            font-size: 0.73rem; font-weight: 600; font-family: inherit;
+            display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+            cursor: pointer; transition: all 0.15s ease; white-space: nowrap;
+        }
+        .icon-btn:hover:not(:disabled) {
+            background: rgba(56, 189, 248, 0.15);
+            border-color: rgba(56, 189, 248, 0.4);
             color: #ffffff;
-            font-size: 0.7em;
-            font-weight: bold;
-            text-align: center;
-            text-shadow: 
-                -1px -1px 0 #000,  
-                 1px -1px 0 #000,
-                -1px  1px 0 #000,
-                 1px  1px 0 #000;
-            pointer-events: none !important; /* Agar tidak menghalangi saat peta diklik */
-            background: transparent;
-            border: none;
+        }
+        .icon-btn:active:not(:disabled) { transform: scale(0.96); }
+        .icon-btn:disabled {
+            opacity: 0.35; cursor: not-allowed;
+        }
+        .icon-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+        .play-btn {
+            background: rgba(56, 189, 248, 0.16);
+            border-color: rgba(56, 189, 248, 0.35);
+            color: var(--accent-cyan);
         }
 
+        .time-display-box {
+            flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+            font-size: 0.76rem; font-weight: 600; color: var(--text-primary);
+            background: rgba(15, 23, 42, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            height: 30px; padding: 0 12px; border-radius: 8px;
+            white-space: nowrap;
+        }
+        .time-display-box svg {
+            width: 13px; height: 13px; color: var(--accent-cyan); flex-shrink: 0;
+        }
+
+        /* TOOLTIP KURSOR MELAYANG */
+        .leaflet-control-velocity {
+            position: fixed !important; pointer-events: none !important;
+            background: var(--bg-glass-strong) !important;
+            border: 1px solid var(--border-highlight) !important;
+            border-radius: 8px !important; padding: 5px 10px !important;
+            color: var(--text-primary) !important;
+            font-family: 'JetBrains Mono', monospace !important;
+            font-weight: 600 !important; font-size: 0.75rem !important;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45) !important;
+            backdrop-filter: blur(8px) !important; z-index: 9999 !important; margin: 0 !important;
+            opacity: 0; transition: opacity 0.15s ease; transform: translate(14px, 14px);
+        }
+
+        /* ================= RESPONSIVE MOBILE & TABLET KECIL ================= */
+        @media (min-width: 769px) {
+            .toggle-btn { display: none !important; }
+            .dashboard-panel.collapsed { display: grid !important; }
+        }
+
+        @media (max-width: 768px) {
+            .ui-top-left { top: 10px; left: 10px; max-width: calc(100vw - 70px); }
+            .header-card { padding: 6px 10px; gap: 8px; flex-wrap: wrap; }
+            .header-card img { height: 24px; }
+            .header-card h1 { font-size: 0.88rem; }
+            .header-card p { display: none; }
+
+            .ui-top-right { top: 10px; right: 10px; }
+            .forecaster-text { display: none; }
+            .forecaster-btn { padding: 8px; border-radius: 50%; aspect-ratio: 1/1; justify-content: center; }
+            .forecaster-icon { height: 18px; width: 18px; }
+
+            .chart-panel { width: calc(100vw - 20px); right: 10px; top: 54px; }
+
+            /* Naikkan legenda agar tidak bentrok dengan dock bawah */
+            .ui-right-bottom { bottom: auto; top: 54px; left: 10px; right: auto; }
+            .legend-card { width: 145px; padding: 6px 9px; }
+            .legend-title { font-size: 0.6rem; }
+
+            .bottom-wrapper { width: 95vw; bottom: 10px; }
+            .toggle-btn { display: inline-flex; }
+            .dashboard-panel.collapsed { display: none !important; }
+            .dashboard-panel { grid-template-columns: 1fr 1fr; gap: 6px; }
+
+            .port-card { padding: 8px 9px; }
+            .port-title { font-size: 0.68rem; }
+            .port-tz { display: none; }
+            .status-badge span { display: none; }
+            .status-badge { padding: 4px; }
+            .port-data-row { flex-direction: column; align-items: flex-start; gap: 4px; }
+            .speed-val { font-size: 1.08rem; }
+            .speed-knot { font-size: 0.64rem; }
+            .dir-pill { font-size: 0.65rem; padding: 1px 6px; }
+
+            .btn-label-desktop { display: none; }
+            .time-display-box { font-size: 0.68rem; padding: 0 8px; }
+        }
     </style>
 </head>
 <body>
 
     <div id="map"></div>
 
+    <!-- INDIKATOR LOADING RINGKAS (ATAS TENGAH) -->
+    <div id="loader-overlay">
+        <div class="spinner"></div>
+        <span>Memuat layer arus...</span>
+    </div>
+
+    <!-- HEADER KIRI ATAS -->
     <div class="ui-top-left">
-        <div class="glass-theme header-card" style="flex-direction: column; align-items: flex-start;">
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <img src="logo_bmkg2.png" alt="Logo BMKG">
-                <div>
+        <div class="glass-panel header-card" title="MARLIN - Marine Current Intelligence System">
+            <img src="logo_bmkg2.png" alt="Logo BMKG">
+            <div class="brand-text">
+                <div class="brand-title-row">
                     <h1>MARLIN</h1>
-                    <p>Marine Current Intelligence System</p>
+                    <div id="outdated-badge" class="outdated-warning">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>
+                        </svg>
+                        <span>DATA TIDAK UPDATE</span>
+                    </div>
                 </div>
-            </div>
-            <!-- Label Data Tidak Update -->
-            <div id="outdated-badge" class="outdated-warning">
-                ⚠️ DATA TIDAK UPDATE
+                <p>Marine Current Intelligence System</p>
             </div>
         </div>
     </div>
 
-    <!-- PANEL GRAFIK (DISEMBUNYIKAN DEFAULT) -->
-    <div id="chart-panel" class="glass-theme chart-panel">
+    <!-- TOMBOL MODE FORECASTER (KANAN ATAS) -->
+    <div class="ui-top-right">
+        <a href="forecaster.html" class="glass-panel forecaster-btn" title="Buka Mode Analisis & Validasi">
+            <img src="radar-logo.jpg" class="forecaster-icon" alt="Radar">
+            <span class="forecaster-text">FORECASTER</span>
+        </a>
+    </div>
+
+    <!-- PANEL GRAFIK TIME SERIES (SAAT KLIK PETA) -->
+    <div id="chart-panel" class="glass-panel chart-panel">
         <div class="chart-header">
-            <div class="chart-title-box">📊 <span id="chart-title">Analisis Titik</span></div>
-            <button onclick="tutupChart()" class="close-btn">✖</button>
+            <div class="chart-title-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>
+                </svg>
+                <span id="chart-title" class="mono-num">Analisis Titik</span>
+            </div>
+            <button onclick="tutupChart()" class="close-btn" title="Tutup Grafik">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                </svg>
+            </button>
         </div>
-        <canvas id="timeSeriesChart" height="150"></canvas>
+        <canvas id="timeSeriesChart" height="145"></canvas>
     </div>
 
+    <!-- LEGENDA KECEPATAN (KANAN BAWAH) -->
     <div class="ui-right-bottom">
-        <div class="glass-theme legend-card">
-            <div class="legend-title">Kecepatan Arus (m/s)</div>
+        <div class="glass-panel legend-card">
+            <div class="legend-title">
+                <span>Kecepatan Arus</span>
+                <span class="legend-unit mono-num">m/s</span>
+            </div>
             <div class="legend-gradient"></div>
-            <div class="legend-labels">
+            <div class="legend-labels mono-num">
                 <span>0</span><span>1</span><span>2</span><span>3</span><span>4+</span>
             </div>
         </div>
     </div>
 
-    <!-- === KANAN ATAS: TOMBOL MODE FORECASTER === -->
-    <div class="ui-top-right">
-        <a href="forecaster.html" class="forecaster-btn" title="Buka Mode Analisis & Validasi">
-            <img src="radar-logo.jpg" class="forecaster-icon" alt="Radar">
-            <span class="forecaster-text">FORECASTER MODE</span>
-        </a>
-    </div>
-
+    <!-- FLOATING DOCK BAWAH -->
     <div class="bottom-wrapper">
-        <!-- TOMBOL TOGGLE KHUSUS HP -->
-        <button id="toggle-panel-btn" class="glass-theme toggle-btn" onclick="toggleDashboard()" style="border-color: rgba(34, 197, 94, 0.4); color: #4ade80;">
-            Tampilkan Panel Pelabuhan <span style="color:#22c55e;">▲</span>
+        <button id="toggle-panel-btn" class="glass-panel toggle-btn" onclick="toggleDashboard()">
+            <span id="toggle-panel-label">Sembunyikan Info Pelabuhan</span>
+            <svg id="toggle-panel-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6"/>
+            </svg>
         </button>
 
-        <div class="dashboard-panel collapsed" id="dashboard-panel">
-            <!-- KARTU KETAPANG -->
-            <div class="glass-theme port-card">
-                <div class="port-header">
-                    <h2 class="port-title">PELABUHAN KETAPANG</h2>
-                    <div class="status-badge" id="badge-ketapang"><div class="status-dot"></div><span id="status-text-ketapang">AMAN</span></div>
-                </div>
-                <div class="col-title">Waktu Terpilih (<span id="time-curr-ketapang">-</span>)</div>
-                <div class="port-data-row">
-                    <div class="port-metric-main">
-                        <div class="speed-val" style="margin-bottom: 0;"><span id="speed-curr-ketapang">-</span><span class="speed-unit">m/s</span></div>
-                        <div class="speed-detail" style="font-size: 0.85em;">(<span id="knot-curr-ketapang">-</span> Knot)</div>
+        <div class="glass-panel dock-container">
+            <!-- DUA KARTU PELABUHAN -->
+            <div class="dashboard-panel" id="dashboard-panel">
+                <!-- KETAPANG -->
+                <div class="port-card">
+                    <div class="port-header">
+                        <div class="port-title-group">
+                            <h2 class="port-title">KETAPANG</h2>
+                            <span class="port-tz mono-num" id="time-curr-ketapang">WIB</span>
+                        </div>
+                        <div class="status-badge" id="badge-ketapang">
+                            <div class="status-dot"></div>
+                            <span id="status-text-ketapang">AMAN</span>
+                        </div>
                     </div>
-                    <div class="speed-detail" style="font-size: 0.9em;">Arah: <strong id="dir-curr-ketapang" style="font-size: 1.1em; color: #38bdf8;">-</strong></div>
+                    <div class="port-data-row">
+                        <div class="port-metric-main">
+                            <div class="speed-val mono-num">
+                                <span id="speed-curr-ketapang">-</span>
+                                <span class="speed-unit">m/s</span>
+                            </div>
+                            <div class="speed-knot mono-num">(<span id="knot-curr-ketapang">-</span> kt)</div>
+                        </div>
+                        <div class="dir-pill" title="Arah Arus Dominan">
+                            <svg id="arrow-ketapang" class="dir-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>
+                            </svg>
+                            <span id="dir-curr-ketapang">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GILIMANUK -->
+                <div class="port-card">
+                    <div class="port-header">
+                        <div class="port-title-group">
+                            <h2 class="port-title">GILIMANUK</h2>
+                            <span class="port-tz mono-num" id="time-curr-gilimanuk">WITA</span>
+                        </div>
+                        <div class="status-badge" id="badge-gilimanuk">
+                            <div class="status-dot"></div>
+                            <span id="status-text-gilimanuk">AMAN</span>
+                        </div>
+                    </div>
+                    <div class="port-data-row">
+                        <div class="port-metric-main">
+                            <div class="speed-val mono-num">
+                                <span id="speed-curr-gilimanuk">-</span>
+                                <span class="speed-unit">m/s</span>
+                            </div>
+                            <div class="speed-knot mono-num">(<span id="knot-curr-gilimanuk">-</span> kt)</div>
+                        </div>
+                        <div class="dir-pill" title="Arah Arus Dominan">
+                            <svg id="arrow-gilimanuk" class="dir-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>
+                            </svg>
+                            <span id="dir-curr-gilimanuk">-</span>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <!-- KARTU GILIMANUK -->
-            <div class="glass-theme port-card">
-                <div class="port-header">
-                    <h2 class="port-title">PELABUHAN GILIMANUK</h2>
-                    <div class="status-badge" id="badge-gilimanuk"><div class="status-dot"></div><span id="status-text-gilimanuk">AMAN</span></div>
+            <!-- KONTROL TIMELINE -->
+            <div class="time-control-bar">
+                <div class="scrubber-row">
+                    <input type="range" id="time-slider" class="time-slider" min="0" max="0" value="0"
+                           oninput="previewSliderTime(this.value)" onchange="applySliderTime(this.value)">
                 </div>
-                <div class="col-title">Waktu Terpilih (<span id="time-curr-gilimanuk">-</span>)</div>
-                <div class="port-data-row">
-                    <div class="port-metric-main">
-                        <div class="speed-val" style="margin-bottom: 0;"><span id="speed-curr-gilimanuk">-</span><span class="speed-unit">m/s</span></div>
-                        <div class="speed-detail" style="font-size: 0.85em;">(<span id="knot-curr-gilimanuk">-</span> Knot)</div>
+
+                <div class="time-nav-panel">
+                    <div class="nav-group">
+                        <button id="btn-play" class="icon-btn play-btn" onclick="togglePlay()" title="Putar Animasi Waktu">
+                            <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                                <polygon points="6 4 20 12 6 20 6 4"/>
+                            </svg>
+                        </button>
+                        <button id="btn-prev" class="icon-btn nav-btn-prev" onclick="gantiWaktu(-1)" title="Jam Sebelumnya">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="m15 18-6-6 6-6"/>
+                            </svg>
+                            <span class="btn-label-desktop">Sebelumnya</span>
+                        </button>
                     </div>
-                    <div class="speed-detail" style="font-size: 0.9em;">Arah: <strong id="dir-curr-gilimanuk" style="font-size: 1.1em; color: #38bdf8;">-</strong></div>
+
+                    <div class="time-display-box mono-num">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                        </svg>
+                        <div id="time-display-text">Memuat...</div>
+                    </div>
+
+                    <div class="nav-group">
+                        <button id="btn-reset" class="icon-btn nav-btn-reset" onclick="gantiWaktu(0)" title="Kembali ke Jam Saat Ini">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+                            </svg>
+                        </button>
+                        <button id="btn-next" class="icon-btn nav-btn-next" onclick="gantiWaktu(1)" title="Jam Selanjutnya">
+                            <span class="btn-label-desktop">Selanjutnya</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="m9 18 6-6-6-6"/>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
             </div>
-        </div>
-
-        <div class="time-nav-panel">
-            <div class="glass-theme nav-btn nav-btn-prev" onclick="gantiWaktu(-1)">⬅️ Sebelumnya</div>
-            <div class="glass-theme nav-btn nav-btn-reset" onclick="gantiWaktu(0)" title="Kembali ke waktu saat ini">🔄</div>
-            <div class="glass-theme time-display-box"><span>⏱️</span> <div id="time-display-text">Memuat...</div></div>
-            <div class="glass-theme nav-btn nav-btn-next" onclick="gantiWaktu(1)">Selanjutnya ➡️</div>
         </div>
     </div>
 
     <!-- PUSTAKA JS -->
     <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/leaflet-velocity@1.9.0/dist/leaflet-velocity.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> <!-- Library Grafik -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <script>
         const BASE_API_URL = 'https://marlin-marine-current-intelligence.vercel.app';
-        //const BASE_API_URL = 'https://jubilant-fishstick-p5xxxq9jx9vf7jgx-8000.app.github.dev'; 
 
-        // Cek lebar layar: Jika <= 1024px (HP/Setengah layar), zoom = 11. Jika PC, zoom = 13.
-        var initialZoom = window.innerWidth <= 992 ? 12 : 13; 
+        // Inisiasi Peta
+        const initialZoom = window.innerWidth <= 992 ? 12 : 13;
+        const map = L.map('map', { zoomControl: false }).setView([-8.200, 114.420], initialZoom);
 
-        var map = L.map('map', { zoomControl: false }).setView([-8.200, 114.420], initialZoom); 
         L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
             attribution: '', className: 'map-tiles'
         }).addTo(map);
-        document.querySelector('.leaflet-tile-pane').style.filter = 'brightness(0.75) contrast(1.1)';
+        document.querySelector('.leaflet-tile-pane').style.filter = 'brightness(0.72) contrast(1.12) saturate(1.05)';
 
+        // Helper Status & Konversi
         function getStatus(speed) {
-            if (speed >= 2.5) return { text: "AWAS", color: "#dc2626" };    
-            if (speed >= 2.0) return { text: "WASPADA", color: "#f97316" }; 
-            if (speed >= 1.5) return { text: "SIAGA", color: "#eab308" };   
-            return { text: "AMAN", color: "#22c55e" };                      
+            if (speed >= 2.5) return { text: "AWAS", color: "#dc2626" };
+            if (speed >= 2.0) return { text: "WASPADA", color: "#f97316" };
+            if (speed >= 1.5) return { text: "SIAGA", color: "#eab308" };
+            return { text: "AMAN", color: "#16a34a" };
         }
-        function msToKnot(ms) { return (ms * 1.94384).toFixed(2); }
+
+        function msToKnot(ms) {
+            return (ms * 1.94384).toFixed(2);
+        }
+
+        // Rotasi Ikon Panah Berdasarkan Nama Arah Mata Angin
+        function getDirectionAngle(dirStr) {
+            if (!dirStr) return 0;
+            const d = dirStr.toLowerCase().trim();
+            const mapAngle = {
+                'utara': 0, 'u': 0, 'north': 0,
+                'timur laut': 45, 'tl': 45, 'northeast': 45,
+                'timur': 90, 't': 90, 'east': 90,
+                'tenggara': 135, 'tg': 135, 'southeast': 135,
+                'selatan': 180, 's': 180, 'south': 180,
+                'barat daya': 225, 'bd': 225, 'southwest': 225,
+                'barat': 270, 'b': 270, 'west': 270,
+                'barat laut': 315, 'bl': 315, 'northwest': 315
+            };
+            return mapAngle[d] !== undefined ? mapAngle[d] : 0;
+        }
 
         function formatWaktuPort(timeStr, isGilimanuk) {
-            if (!timeStr) return '-';
-            let timePart = timeStr.split(' ')[1]; let [hh, mm] = timePart.split(':'); let jam = parseInt(hh, 10);
-            if (isGilimanuk) { jam = (jam + 1) % 24; return `${jam < 10 ? '0'+jam : jam}:${mm} WITA`; } 
-            else { return `${hh}:${mm} WIB`; }
+            if (!timeStr) return isGilimanuk ? 'WITA' : 'WIB';
+            const timePart = timeStr.split(' ')[1];
+            const [hh, mm] = timePart.split(':');
+            let jam = parseInt(hh, 10);
+            if (isGilimanuk) {
+                jam = (jam + 1) % 24;
+                return `${jam < 10 ? '0' + jam : jam}:${mm} WITA`;
+            }
+            return `${hh}:${mm} WIB`;
         }
 
         function updatePortCard(portName, data) {
-            if(!data || !data.current) return; 
+            if (!data || !data.current) return;
             const prefix = portName.toLowerCase();
             const isGilimanuk = prefix === 'gilimanuk';
-            
+
             const currSpeed = parseFloat(data.current.speed_ms || 0);
             const statusCurr = getStatus(currSpeed);
-            
-            // Update UI
+            const dirText = data.current.direction || '-';
+
             document.getElementById(`status-text-${prefix}`).innerText = statusCurr.text;
             document.getElementById(`badge-${prefix}`).style.backgroundColor = statusCurr.color;
             document.getElementById(`speed-curr-${prefix}`).innerText = currSpeed.toFixed(2);
             document.getElementById(`knot-curr-${prefix}`).innerText = msToKnot(currSpeed);
-            document.getElementById(`dir-curr-${prefix}`).innerText = data.current.direction || '-';
-            
-            if(data.current.time_wib) {
+            document.getElementById(`dir-curr-${prefix}`).innerText = dirText;
+
+            const arrowEl = document.getElementById(`arrow-${prefix}`);
+            if (arrowEl) {
+                arrowEl.style.transform = `rotate(${getDirectionAngle(dirText)}deg)`;
+            }
+
+            if (data.current.time_wib) {
                 document.getElementById(`time-curr-${prefix}`).innerText = formatWaktuPort(data.current.time_wib, isGilimanuk);
             }
         }
 
-        let waktuAsliServer = ""; let waktuAktifPeta = "";   
+        // State Waktu & Animasi
+        let waktuAsliServer = "";
+        let waktuAktifPeta = "";
+        let waktuList = [];
+        let currentWaktuIdx = 0;
+        let playInterval = null;
+        let isLoadingMap = false;
 
         function formatWaktuDisplay(timeStr) {
             if (!timeStr) return "-";
             const bulan = ["JAN", "FEB", "MAR", "APR", "MEI", "JUN", "JUL", "AGT", "SEP", "OKT", "NOV", "DES"];
-            let parts = timeStr.split(' '); let dateParts = parts[0].split('-'); let y = dateParts[0]; let m = parseInt(dateParts[1], 10); let d = parseInt(dateParts[2], 10);
-            return `${d} ${bulan[m-1]} ${y} • ${parts[1]} WIB`;
+            const parts = timeStr.split(' ');
+            const [y, m, d] = parts[0].split('-');
+            return `${parseInt(d, 10)} ${bulan[parseInt(m, 10) - 1]} ${y} • ${parts[1]} WIB`;
         }
 
-        let waktuList = [];
-        let currentWaktuIdx = 0;
-
-        // ================= CEK UPDATE DATA INDEX =================
+        // ================= PENGECEKAN STATUS UPDATE DATA =================
         function cekDataUpdateIndex() {
             const badge = document.getElementById('outdated-badge');
             if (!badge) return;
-            
-            // Jika array dari server sama sekali kosong
+
             if (!waktuList || waktuList.length === 0) {
-                badge.style.display = 'flex';
+                badge.style.display = 'inline-flex';
                 return;
             }
 
-            // Dapatkan waktu riil saat ini secara spesifik di zona WIB
-            let now = new Date();
-            let wibString = now.toLocaleString("en-US", { timeZone: "Asia/Jakarta" });
-            let wibDate = new Date(wibString);
-            
-            let yyyy = wibDate.getFullYear();
-            let mm = String(wibDate.getMonth() + 1).padStart(2, '0');
-            let dd = String(wibDate.getDate()).padStart(2, '0');
-            let hh = String(wibDate.getHours()).padStart(2, '0');
-            
-            // Buat format pencarian (Hanya sampai jam, misal: "2024-11-20 09:00")
-            let searchTime = `${yyyy}-${mm}-${dd} ${hh}:00`; 
+            const now = new Date();
+            const wibString = now.toLocaleString("en-US", { timeZone: "Asia/Jakarta" });
+            const wibDate = new Date(wibString);
 
-            // Cek menggunakan 'some' dan 'includes' agar lebih fleksibel dari perbedaan detik
-            let isUpdated = waktuList.some(waktu => waktu.includes(searchTime));
+            const yyyy = wibDate.getFullYear();
+            const mm = String(wibDate.getMonth() + 1).padStart(2, '0');
+            const dd = String(wibDate.getDate()).padStart(2, '0');
+            const hh = String(wibDate.getHours()).padStart(2, '0');
 
-            // LOGIKA: Jika jam saat ini DITEMUKAN di file prediksi, sembunyikan label. Jika TIDAK ADA, munculkan.
-            if (isUpdated) {
-                badge.style.display = 'none';
-            } else {
-                badge.style.display = 'flex';
-            }
-            
-            // Mode Debugging (Bisa Anda cek di Inspect Element -> Console)
-            console.log(`[MARLIN DEBUG] Jam Dicari: ${searchTime} | Ditemukan di Data: ${isUpdated}`);
+            const searchTime = `${yyyy}-${mm}-${dd} ${hh}:00`;
+            const isUpdated = waktuList.some(waktu => waktu.includes(searchTime));
+
+            badge.style.display = isUpdated ? 'none' : 'inline-flex';
         }
 
-        // ================= INISIASI WAKTU =================
-        // Tarik daftar waktu dari API saat web dibuka
-        fetch(`${BASE_API_URL}/api/available-times`)
-            .then(res => res.json())
-            .then(data => { 
-                waktuList = data.waktu; 
-                if (waktuAktifPeta && waktuList.length > 0) {
-                    currentWaktuIdx = waktuList.indexOf(waktuAktifPeta);
-                    updateNavButtons();
-                }
-                
-                // Panggil pengecekan pertama kali
-                cekDataUpdateIndex(); 
-                
-                // Cek ulang otomatis setiap 5 menit
-                setInterval(cekDataUpdateIndex, 300000); 
-            })
-            .catch(err => {
-                console.error("Gagal menarik available-times:", err);
-                // Jika server mati, munculkan badge
-                if(document.getElementById('outdated-badge')) {
-                    document.getElementById('outdated-badge').style.display = 'flex';
-                }
-            });
+        async function cekStatusUpdateServer() {
+            const badge = document.getElementById('outdated-badge');
+            if (!badge) return;
+            try {
+                const resBaserun = await fetch(`${BASE_API_URL}/api/baseruns`);
+                const jsonBaserun = await resBaserun.json();
+                const fileList = jsonBaserun.data || [];
 
-        // Fungsi khusus mengatur tampilan Tombol
+                if (fileList.length === 0) {
+                    badge.style.display = 'inline-flex';
+                    return;
+                }
+
+                const filename = fileList[0].filename;
+                const resForecast = await fetch(`${BASE_API_URL}/api/forecast-12h?filename=${filename}`);
+                const dataForecast = await resForecast.json();
+
+                if (!dataForecast.waktu || dataForecast.waktu.length === 0) {
+                    badge.style.display = 'inline-flex';
+                }
+            } catch (err) {
+                console.error("Gagal mengecek status baserun:", err);
+                badge.style.display = 'inline-flex';
+            }
+        }
+
+        // ================= KONTROL TOMBOL & SLIDER WAKTU =================
         function updateNavButtons() {
-            // JANGAN JALAN JIKA DAFTAR WAKTU BELUM ADA ATAU WAKTU PETA BELUM DI-SET
             if (waktuList.length === 0 || !waktuAktifPeta) return;
-            
-            // Selalu pastikan indeks tombol sinkron dengan waktu yang tampil di peta
-            currentWaktuIdx = waktuList.indexOf(waktuAktifPeta);
-            
-            const btnPrev = document.querySelector('.nav-btn-prev');
-            const btnNext = document.querySelector('.nav-btn-next');
-            
-            // Cek batas Kiri (Mundur)
-            if (currentWaktuIdx <= 0) {
-                btnPrev.innerText = "⛔ Data Belum Tersedia";
-                btnPrev.style.opacity = "0.4"; 
-                btnPrev.style.pointerEvents = "none";
-            } else {
-                btnPrev.innerText = "⬅️ Sebelumnya";
-                btnPrev.style.opacity = "1"; 
-                btnPrev.style.pointerEvents = "auto";
-            }
 
-            // Cek batas Kanan (Maju)
-            if (currentWaktuIdx >= waktuList.length - 1) {
-                btnNext.innerText = "⛔ Data Belum Tersedia";
-                btnNext.style.opacity = "0.4"; 
-                btnNext.style.pointerEvents = "none";
-            } else {
-                btnNext.innerText = "Selanjutnya ➡️";
-                btnNext.style.opacity = "1"; 
-                btnNext.style.pointerEvents = "auto";
+            currentWaktuIdx = waktuList.indexOf(waktuAktifPeta);
+            if (currentWaktuIdx === -1) currentWaktuIdx = 0;
+
+            const btnPrev = document.getElementById('btn-prev');
+            const btnNext = document.getElementById('btn-next');
+            const slider = document.getElementById('time-slider');
+
+            btnPrev.disabled = (currentWaktuIdx <= 0);
+            btnNext.disabled = (currentWaktuIdx >= waktuList.length - 1);
+
+            slider.max = Math.max(0, waktuList.length - 1);
+            slider.value = currentWaktuIdx;
+        }
+
+        function previewSliderTime(val) {
+            const idx = parseInt(val, 10);
+            if (waktuList[idx]) {
+                document.getElementById('time-display-text').innerText = formatWaktuDisplay(waktuList[idx]);
             }
         }
 
-        // Fungsi Ganti Waktu versi baru (berdasarkan indeks Array, bukan hitung jam manual)
+        function applySliderTime(val) {
+            const idx = parseInt(val, 10);
+            if (!waktuList[idx]) return;
+            currentWaktuIdx = idx;
+            eksekusiPerubahanWaktu(waktuList[currentWaktuIdx]);
+        }
+
         function gantiWaktu(arah) {
-            if (waktuList.length === 0) return; 
-            
-            // Pastikan posisi indeks saat ini benar
+            if (waktuList.length === 0) return;
+
             currentWaktuIdx = waktuList.indexOf(waktuAktifPeta);
             if (currentWaktuIdx === -1) currentWaktuIdx = 0;
 
             if (arah === 0) {
-                // Tombol Reset (Balik ke waktu server awal)
-                currentWaktuIdx = waktuList.indexOf(waktuAsliServer);
+                stopPlay();
+                const serverIdx = waktuList.indexOf(waktuAsliServer);
+                currentWaktuIdx = serverIdx !== -1 ? serverIdx : 0;
             } else {
                 currentWaktuIdx += arah;
             }
 
-            // Keamanan tambahan biar index gak bablas
             if (currentWaktuIdx < 0) currentWaktuIdx = 0;
             if (currentWaktuIdx >= waktuList.length) currentWaktuIdx = waktuList.length - 1;
 
-            // Eksekusi perubahan
-            waktuAktifPeta = waktuList[currentWaktuIdx];
+            eksekusiPerubahanWaktu(waktuList[currentWaktuIdx]);
+        }
+
+        function eksekusiPerubahanWaktu(targetWaktu) {
+            waktuAktifPeta = targetWaktu;
             document.getElementById('time-display-text').innerText = formatWaktuDisplay(waktuAktifPeta);
-            
-            loadMapData(waktuAktifPeta); 
+            updateNavButtons();
+            loadMapData(waktuAktifPeta);
             fetchSummaryData(waktuAktifPeta);
-            updateNavButtons(); // Update wujud tombolnya!
         }
 
+        // Fitur Play / Pause Timeline
+        function togglePlay() {
+            if (playInterval) {
+                stopPlay();
+            } else {
+                if (waktuList.length === 0) return;
+                document.getElementById('icon-play').innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+                playInterval = setInterval(() => {
+                    if (isLoadingMap) return; // Tunggu frame sebelumnya selesai dimuat
+                    let nextIdx = waktuList.indexOf(waktuAktifPeta) + 1;
+                    if (nextIdx >= waktuList.length) nextIdx = 0;
+                    eksekusiPerubahanWaktu(waktuList[nextIdx]);
+                }, 2200);
+            }
+        }
+
+        function stopPlay() {
+            if (playInterval) {
+                clearInterval(playInterval);
+                playInterval = null;
+            }
+            const iconPlay = document.getElementById('icon-play');
+            if (iconPlay) {
+                iconPlay.innerHTML = '<polygon points="6 4 20 12 6 20 6 4"/>';
+            }
+        }
+
+        // ================= FETCH DATA PETA & PELABUHAN =================
         function fetchSummaryData(timeStr = null) {
-            let param = timeStr ? `&time_str=${timeStr}` : '';
-            fetch(`${BASE_API_URL}/api/summary?pelabuhan=ketapang${param}`).then(res => res.json()).then(data => updatePortCard('ketapang', data));
-            fetch(`${BASE_API_URL}/api/summary?pelabuhan=gilimanuk${param}`).then(res => res.json()).then(data => updatePortCard('gilimanuk', data));
+            const param = timeStr ? `&time_str=${encodeURIComponent(timeStr)}` : '';
+            fetch(`${BASE_API_URL}/api/summary?pelabuhan=ketapang${param}`)
+                .then(res => res.json())
+                .then(data => updatePortCard('ketapang', data))
+                .catch(err => console.error("Summary Ketapang error:", err));
+
+            fetch(`${BASE_API_URL}/api/summary?pelabuhan=gilimanuk${param}`)
+                .then(res => res.json())
+                .then(data => updatePortCard('gilimanuk', data))
+                .catch(err => console.error("Summary Gilimanuk error:", err));
         }
 
-        let velocityLayer; let backgroundLayer; let labelLayer;
+        let velocityLayer;
+        let backgroundLayer;
+
         function loadMapData(timeStr) {
-            // 1. Munculkan Loading Spinner
+            isLoadingMap = true;
             document.getElementById('loader-overlay').classList.add('active');
 
-            if (velocityLayer) map.removeLayer(velocityLayer);
-            if (backgroundLayer) map.removeLayer(backgroundLayer);
+            const encodedTime = encodeURIComponent(timeStr);
 
-            // 2. Tarik data Grid dan Background secara bersamaan
             Promise.all([
-                fetch(`${BASE_API_URL}/api/spatial-grid?time_str=${timeStr}`).then(res => res.json()),
-                fetch(`${BASE_API_URL}/api/map-background?time_str=${timeStr}`).then(res => res.json())
+                fetch(`${BASE_API_URL}/api/spatial-grid?time_str=${encodedTime}`).then(res => res.json()),
+                fetch(`${BASE_API_URL}/api/map-background?time_str=${encodedTime}`).then(res => res.json())
             ])
             .then(([gridData, bgData]) => {
-                // Tampilkan Peta Angin
-                velocityLayer = L.velocityLayer({
-                    displayValues: true, displayOptions: { velocityType: 'Arus', displayPosition: 'topleft', displayEmptyString: 'KOSONG' },
-                    data: gridData, maxVelocity: 4.0, velocityScale: 0.035, particleAge: 50, particleMultiplier: 0.001, colorScale: ['#ffffff']
-                }).addTo(map);
+                if (velocityLayer) map.removeLayer(velocityLayer);
+                if (backgroundLayer) map.removeLayer(backgroundLayer);
 
-                // Tampilkan Background Warna
-                var imageUrl = 'data:image/png;base64,' + bgData.image;
+                const imageUrl = 'data:image/png;base64,' + bgData.image;
                 backgroundLayer = L.imageOverlay(imageUrl, bgData.bounds, { opacity: 0.85 }).addTo(map);
-                
+
+                velocityLayer = L.velocityLayer({
+                    displayValues: true,
+                    displayOptions: {
+                        velocityType: 'Arus',
+                        displayPosition: 'topleft',
+                        displayEmptyString: 'KOSONG'
+                    },
+                    data: gridData,
+                    maxVelocity: 4.0,
+                    velocityScale: 0.035,
+                    particleAge: 50,
+                    particleMultiplier: 0.001,
+                    colorScale: ['#ffffff']
+                }).addTo(map);
             })
             .catch(err => console.error("Gagal memuat peta:", err))
             .finally(() => {
-                // 3. Matikan Loading Spinner setelah semua selesai
+                isLoadingMap = false;
                 document.getElementById('loader-overlay').classList.remove('active');
             });
         }
 
-        // INIT SERVER
+        // ================= INISIALISASI DATA AWAL =================
+        fetch(`${BASE_API_URL}/api/available-times`)
+            .then(res => res.json())
+            .then(data => {
+                waktuList = data.waktu || [];
+                if (waktuAktifPeta && waktuList.length > 0) {
+                    updateNavButtons();
+                }
+                cekDataUpdateIndex();
+                setInterval(cekDataUpdateIndex, 60000);
+            })
+            .catch(err => {
+                console.error("Gagal menarik available-times:", err);
+                document.getElementById('outdated-badge').style.display = 'inline-flex';
+            });
+
         fetch(`${BASE_API_URL}/api/summary?pelabuhan=ketapang`)
             .then(res => res.json())
             .then(data => {
-                const waktuSaatIni = data.current.time_wib; 
-                if(waktuSaatIni) {
-                    waktuAsliServer = waktuSaatIni; waktuAktifPeta = waktuSaatIni;
+                const waktuSaatIni = data?.current?.time_wib;
+                if (waktuSaatIni) {
+                    waktuAsliServer = waktuSaatIni;
+                    waktuAktifPeta = waktuSaatIni;
                     document.getElementById('time-display-text').innerText = formatWaktuDisplay(waktuAktifPeta);
-                    loadMapData(waktuAktifPeta); 
+                    loadMapData(waktuAktifPeta);
                     fetchSummaryData(waktuAktifPeta);
-                    updateNavButtons(); 
+                    updateNavButtons();
                 }
             });
 
-        // TAMBAHKAN BARIS INI:
-        cekStatusUpdate(); // Memanggil pengecekan data update saat pertama kali web dibuka
+        cekStatusUpdateServer();
 
-        // ================= SENSOR KURSOR =================
+        // ================= SENSOR KURSOR VELOCITY =================
         document.addEventListener('mousemove', function(e) {
             const tooltip = document.querySelector('.leaflet-control-velocity');
             if (tooltip) {
-                let text = tooltip.innerText.toLowerCase();
+                const text = tooltip.innerText.toLowerCase();
                 if (text.trim() === '' || text.includes('unavailable') || text.includes('kosong')) {
                     tooltip.style.opacity = '0';
                 } else {
-                    tooltip.style.opacity = '1'; tooltip.style.left = (e.clientX + 15) + 'px'; tooltip.style.top = (e.clientY + 15) + 'px';
+                    tooltip.style.opacity = '1';
+                    tooltip.style.left = (e.clientX + 14) + 'px';
+                    tooltip.style.top = (e.clientY + 14) + 'px';
                 }
             }
         });
@@ -629,22 +970,24 @@
         let currentChart = null;
 
         map.on('click', function(e) {
-            const lat = e.latlng.lat; const lon = e.latlng.lng;
-            
-            fetch(`${BASE_API_URL}/api/timeseries?lat=${lat}&lon=${lon}`)
+            const { lat, lng } = e.latlng;
+
+            fetch(`${BASE_API_URL}/api/timeseries?lat=${lat}&lon=${lng}`)
                 .then(res => {
-                    // JIKA SERVER MENOLAK (KLIK DI DARATAN), LEMPAR ERROR
-                    if (!res.ok) { throw new Error("Klik di luar area perairan"); }
+                    if (!res.ok) throw new Error("Klik di luar area perairan");
                     return res.json();
                 })
                 .then(data => {
-                    // MUNCULKAN GRAFIK HANYA JIKA DATA VALID
                     document.getElementById('chart-panel').style.display = 'flex';
-                    document.getElementById('chart-title').innerText = `Koordinat: ${data.lat.toFixed(4)}, ${data.lon.toFixed(4)}`;
-                    
+                    document.getElementById('chart-title').innerText = `${data.lat.toFixed(4)}, ${data.lon.toFixed(4)}`;
+
                     const ctx = document.getElementById('timeSeriesChart').getContext('2d');
-                    if (currentChart) currentChart.destroy(); 
-                    
+                    if (currentChart) currentChart.destroy();
+
+                    const gradient = ctx.createLinearGradient(0, 0, 0, 150);
+                    gradient.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+                    gradient.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+
                     currentChart = new Chart(ctx, {
                         type: 'line',
                         data: {
@@ -652,176 +995,65 @@
                             datasets: [{
                                 label: 'Kecepatan (m/s)',
                                 data: data.kecepatan,
-                                borderColor: '#38bdf8', 
-                                backgroundColor: 'rgba(56, 189, 248, 0.2)',
-                                borderWidth: 2, fill: true, pointRadius: 2, pointHoverRadius: 5, tension: 0.3
+                                borderColor: '#38bdf8',
+                                backgroundColor: gradient,
+                                borderWidth: 2,
+                                fill: true,
+                                pointRadius: 1.5,
+                                pointHoverRadius: 4,
+                                tension: 0.35
                             }]
                         },
                         options: {
-                            responsive: true, plugins: { legend: { display: false } },
+                            responsive: true,
+                            plugins: { legend: { display: false } },
                             scales: {
-                                x: { ticks: { color: '#94a3b8', maxTicksLimit: 6 }, grid: { display: false } },
-                                y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' }, suggestedMin: 0, suggestedMax: 3 }
+                                x: {
+                                    ticks: { color: '#94a3b8', maxTicksLimit: 5, font: { family: 'JetBrains Mono', size: 10 } },
+                                    grid: { display: false }
+                                },
+                                y: {
+                                    ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 10 } },
+                                    grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                                    suggestedMin: 0,
+                                    suggestedMax: 3
+                                }
                             }
                         }
                     });
                 })
-                .catch(err => {
-                    // SILENT ERROR (Tidak ngapa-ngapain kalau user klik daratan)
-                    console.log("Diabaikan: ", err.message);
-                });
+                .catch(err => console.log("Diabaikan:", err.message));
         });
 
         function tutupChart() {
             document.getElementById('chart-panel').style.display = 'none';
         }
 
-        // ================= CEK STATUS UPDATE DATA =================
-        async function cekStatusUpdate() {
-            const badge = document.getElementById('outdated-badge');
-            try {
-                // 1. Tarik daftar baserun terbaru seperti di forecaster.html
-                let resBaserun = await fetch(`${BASE_API_URL}/api/baseruns`);
-                let jsonBaserun = await resBaserun.json();
-                let fileList = jsonBaserun.data || [];
-                
-                // Jika tidak ada file baserun sama sekali
-                if (fileList.length === 0) {
-                    badge.style.display = 'flex';
-                    return;
-                }
-                
-                // 2. Cek isi forecast dari baserun terbaru (indeks 0)
-                let filename = fileList[0].filename;
-                let resForecast = await fetch(`${BASE_API_URL}/api/forecast-12h?filename=${filename}`);
-                let dataForecast = await resForecast.json();
-                
-                // 3. Logika dari forecaster: Jika array waktu kosong/tidak ada, berarti data tidak update
-                if (!dataForecast.waktu || dataForecast.waktu.length === 0) {
-                    badge.style.display = 'flex';
-                } else {
-                    badge.style.display = 'none'; // Data aman
-                }
-            } catch (err) {
-                console.error("Gagal mengecek status update:", err);
-                // Tampilkan peringatan jika server error / gagal merespons
-                badge.style.display = 'flex';
-            }
-        }
-
-        // ================= SCRIPT AUTO-INJECT BADGE DATA TIDAK UPDATE =================
-        function cekDataUpdateIndex() {
-            // 1. Buat elemen badge secara otomatis jika belum ada di HTML
-            let badge = document.getElementById('outdated-badge');
-            if (!badge) {
-                const headerCard = document.querySelector('.header-card');
-                if (headerCard) {
-                    // Ubah layout header agar muat label di bawahnya
-                    headerCard.style.flexDirection = 'column';
-                    headerCard.style.alignItems = 'flex-start';
-                    
-                    // Bungkus logo & teks asli ke dalam satu baris
-                    const wrapper = document.createElement('div');
-                    wrapper.style.display = 'flex';
-                    wrapper.style.alignItems = 'center';
-                    wrapper.style.gap = '12px';
-                    
-                    while (headerCard.firstChild) {
-                        wrapper.appendChild(headerCard.firstChild);
-                    }
-                    headerCard.appendChild(wrapper);
-
-                    // Buat elemen label peringatan
-                    badge = document.createElement('div');
-                    badge.id = 'outdated-badge';
-                    badge.innerHTML = '⚠️ DATA TIDAK UPDATE';
-                    badge.style.background = 'rgba(239, 68, 68, 0.2)';
-                    badge.style.border = '1px solid rgba(239, 68, 68, 0.5)';
-                    badge.style.color = '#f87171';
-                    badge.style.padding = '4px 10px';
-                    badge.style.borderRadius = '6px';
-                    badge.style.fontSize = '0.75em';
-                    badge.style.fontWeight = 'bold';
-                    badge.style.marginTop = '6px';
-                    badge.style.boxShadow = '0 0 10px rgba(239, 68, 68, 0.1)';
-                    badge.style.display = 'none'; // Sembunyikan default
-                    
-                    headerCard.appendChild(badge);
-                }
-            }
-
-            if (!badge) return;
-
-            // 2. Cek Logika Waktu
-            if (!waktuList || waktuList.length === 0) {
-                badge.style.display = 'block';
-                return;
-            }
-
-            // Ambil waktu WIB dari komputer klien
-            let now = new Date();
-            let wibString = now.toLocaleString("en-US", { timeZone: "Asia/Jakarta" });
-            let wibDate = new Date(wibString);
-            
-            let yyyy = wibDate.getFullYear();
-            let mm = String(wibDate.getMonth() + 1).padStart(2, '0');
-            let dd = String(wibDate.getDate()).padStart(2, '0');
-            let hh = String(wibDate.getHours()).padStart(2, '0');
-            
-            // Format jam pencarian, mengabaikan menit dan detik
-            let searchTime = `${yyyy}-${mm}-${dd} ${hh}:00`; 
-            
-            // Cek apakah jam saat ini ada di array prediksi
-            let isUpdated = waktuList.some(waktu => waktu.includes(searchTime));
-
-            if (isUpdated) {
-                badge.style.display = 'none'; // Aman
-            } else {
-                badge.style.display = 'block'; // Tidak ada data untuk jam ini
-            }
-        }
-
-        // Panggil fungsi segera setelah script dimuat, lalu ulangi setiap 3 detik 
-        // agar selalu nge-refresh logika tanpa mempedulikan delay API
-        setTimeout(cekDataUpdateIndex, 1500);
-        setInterval(cekDataUpdateIndex, 3000);
-
-        // ================= FUNGSI TOGGLE PANEL HP =================
+        // ================= TOGGLE PANEL MOBILE =================
         function toggleDashboard() {
             const panel = document.getElementById('dashboard-panel');
-            const btn = document.getElementById('toggle-panel-btn');
-            
+            const label = document.getElementById('toggle-panel-label');
+            const icon = document.getElementById('toggle-panel-icon');
+
             panel.classList.toggle('collapsed');
-            
+
             if (panel.classList.contains('collapsed')) {
-                btn.innerHTML = 'Tampilkan Panel Pelabuhan <span style="color:#22c55e;">▲</span>';
-                btn.style.borderColor = "rgba(34, 197, 94, 0.4)";
-                btn.style.color = "#4ade80";
+                label.innerText = 'Tampilkan Info Pelabuhan';
+                icon.style.transform = 'rotate(180deg)';
             } else {
-                btn.innerHTML = 'Sembunyikan Panel Pelabuhan <span>▼</span>';
-                btn.style.borderColor = "rgba(56, 189, 248, 0.3)";
-                btn.style.color = "#38bdf8";
+                label.innerText = 'Sembunyikan Info Pelabuhan';
+                icon.style.transform = 'rotate(0deg)';
             }
         }
-        
-		
-		// PWA Service Worker Registration
-		if ('serviceWorker' in navigator) {
-			window.addEventListener('load', () => {
-				navigator.serviceWorker.register('sw.js')
-					.then(registration => {
-						console.log('ServiceWorker registered with scope:', registration.scope);
-					})
-					.catch(err => {
-						console.log('ServiceWorker registration failed:', err);
-					});
-			});
-		}
+
+        // PWA Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('ServiceWorker registered:', reg.scope))
+                    .catch(err => console.log('ServiceWorker failed:', err));
+            });
+        }
     </script>
 </body>
-<!-- LAYAR LOADING -->
-    <div id="loader-overlay">
-        <div class="spinner"></div>
-        <div style="font-weight: bold; letter-spacing: 1px; color: #e2e8f0;">Memuat Data Peta...</div>
-    </div>
 </html>
