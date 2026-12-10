@@ -169,7 +169,7 @@
 
         .mini-rmse-pill {
             font-size: 0.65rem; padding: 1px 7px; border-radius: var(--radius-pill);
-            background: rgba(255, 255, 255, 0.07); color: #cbd5e1;
+            background: rgba(255, 255, 255, 0.07); color: #94a3b8;
             font-weight: 600;
         }
 
@@ -317,7 +317,7 @@
         .copy-btn:hover { background: rgba(56, 189, 248, 0.18); color: #fff; border-color: var(--border-highlight); }
         .copy-btn svg { width: 13px; height: 13px; }
 
-        /* ================= CHART CONTAINERS & MOBILE SCROLL WRAPPER ================= */
+        /* ================= CHART CONTAINERS & EMPTY CENTER LABELS ================= */
         .chart-scroll-outer {
             width: 100%; overflow-x: hidden;
         }
@@ -342,8 +342,36 @@
             z-index: 10; flex-direction: column; justify-content: center; align-items: center;
             border-radius: var(--radius-md); gap: 8px;
             color: #f87171; font-weight: 600; font-size: 0.9rem;
+            text-align: center; padding: 16px;
         }
         .empty-overlay svg { width: 28px; height: 28px; }
+
+        /* Overlay transparan agar grid grafik kosong tetap terlihat di belakang teks */
+        .empty-chart-center {
+            display: none; position: absolute; inset: 0;
+            background: rgba(6, 11, 20, 0.25);
+            z-index: 10; justify-content: center; align-items: center;
+            pointer-events: none; padding: 16px;
+        }
+        .empty-center-card {
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            border-radius: 12px;
+            padding: 14px 22px;
+            display: flex; flex-direction: column; align-items: center; gap: 5px;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45);
+            max-width: 340px;
+        }
+        .empty-center-card svg {
+            width: 22px; height: 22px; color: #94a3b8; margin-bottom: 2px;
+        }
+        .empty-center-title {
+            font-size: 0.86rem; font-weight: 700; color: #e2e8f0; letter-spacing: 0.2px;
+        }
+        .empty-center-sub {
+            font-size: 0.72rem; color: #94a3b8; line-height: 1.35;
+        }
 
         /* ================= VALIDATION SPATIAL GRID ================= */
         .spatial-grid {
@@ -376,9 +404,10 @@
             font-weight: 700; border-radius: var(--radius-pill); display: inline-block;
         }
 
-        .badge-good { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
-        .badge-warn { background: rgba(234, 179, 8, 0.18); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.35); }
-        .badge-bad  { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+        .badge-good    { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
+        .badge-warn    { background: rgba(234, 179, 8, 0.18); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.35); }
+        .badge-bad     { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+        .badge-neutral { background: rgba(148, 163, 184, 0.14); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.25); }
 
         .map-legend {
             position: absolute; bottom: 10px; left: 10px; z-index: 500;
@@ -399,9 +428,16 @@
             font-size: 0.62rem; color: var(--text-secondary); margin-top: 4px; font-weight: 600;
         }
 
+        /* Overlay tengah peta spasial saat belum ada validasi */
+        .empty-map-center {
+            display: none; position: absolute; inset: 0;
+            background: rgba(6, 11, 20, 0.45);
+            z-index: 600; justify-content: center; align-items: center;
+            pointer-events: none; padding: 16px;
+        }
+
         /* ================= RESPONSIVE MOBILE & TABLET ================= */
         @media (max-width: 992px) {
-            /* Row 1: Brand kiri + Tombol Peta Utama kanan; Row 2: Dropdown 100% lebar penuh */
             .navbar { padding: 10px 14px; flex-wrap: wrap; gap: 8px; }
             .nav-left { order: 1; margin-right: 0; }
             .nav-left img { height: 26px; }
@@ -484,7 +520,7 @@
                         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
                     </svg>
                     <span>Evaluasi & Validasi</span>
-                    <span id="tab-rmse-pill" class="mini-rmse-pill mono-num">RMSE: -</span>
+                    <span id="tab-rmse-pill" class="mini-rmse-pill mono-num">Memuat...</span>
                 </button>
             </div>
 
@@ -594,7 +630,7 @@
             </div>
         </section>
 
-        <!-- ================= TAB 2: EVALUASI & VALIDASI (TERSEMBUNYI DEFAULT) ================= -->
+        <!-- ================= TAB 2: EVALUASI & VALIDASI (WAKTU SINKRON DENGAN PREDIKSI) ================= -->
         <section id="view-validation" class="tab-view">
 
             <!-- GRAFIK TIME SERIES VALIDASI MODEL VS HF RADAR -->
@@ -609,16 +645,20 @@
                     </div>
                 </div>
 
-                <div class="narrative-box" style="border-left-color: #f43f5e;">
-                    <p id="validation-summary" class="narrative-text">Memuat kesimpulan data observasi...</p>
+                <div class="narrative-box" id="validation-narrative-box" style="border-left-color: #f43f5e;">
+                    <p id="validation-summary" class="narrative-text">Mencocokkan periode data validasi...</p>
                 </div>
 
                 <div class="chart-stage-compact">
-                    <div id="no-data-validation" class="empty-overlay">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-                        </svg>
-                        <span>Data Observasi HF Radar Tidak Tersedia</span>
+                    <!-- TULISAN DI TENGAH GRAFIK KOSONG SAAT TIDAK ADA HASIL VALIDASI -->
+                    <div id="no-data-validation" class="empty-chart-center">
+                        <div class="empty-center-card">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+                            </svg>
+                            <div class="empty-center-title" id="empty-val-title">Tidak Ada Hasil Validasi</div>
+                            <div class="empty-center-sub" id="empty-val-sub">Data observasi HF Radar untuk periode prakiraan ini belum tersedia.</div>
+                        </div>
                     </div>
                     <canvas id="validationChart"></canvas>
                 </div>
@@ -639,13 +679,20 @@
                     <div class="map-stage">
                         <div id="map-rmse-speed" style="width: 100%; height: 100%;"></div>
 
+                        <div id="empty-map-speed" class="empty-map-center">
+                            <div class="empty-center-card">
+                                <div class="empty-center-title">Tidak Ada Hasil Validasi</div>
+                                <div class="empty-center-sub">Peta RMSE belum tersedia untuk periode ini.</div>
+                            </div>
+                        </div>
+
                         <div class="rmse-overlay">
                             <div class="title">Rata-Rata Spasial</div>
                             <div class="value mono-num">
                                 <span id="rmse-speed-val">-</span>
                                 <span class="unit" id="rmse-speed-unit">m/s</span>
                             </div>
-                            <div class="badge badge-good" id="badge-speed">-</div>
+                            <div class="badge badge-neutral" id="badge-speed">-</div>
                         </div>
 
                         <div class="map-legend">
@@ -671,13 +718,20 @@
                     <div class="map-stage">
                         <div id="map-rmse-dir" style="width: 100%; height: 100%;"></div>
 
+                        <div id="empty-map-dir" class="empty-map-center">
+                            <div class="empty-center-card">
+                                <div class="empty-center-title">Tidak Ada Hasil Validasi</div>
+                                <div class="empty-center-sub">Peta RMSE belum tersedia untuk periode ini.</div>
+                            </div>
+                        </div>
+
                         <div class="rmse-overlay">
                             <div class="title">Rata-Rata Spasial</div>
                             <div class="value mono-num">
                                 <span id="rmse-dir-val">-</span>
                                 <span class="unit">Derajat</span>
                             </div>
-                            <div class="badge badge-warn" id="badge-dir">-</div>
+                            <div class="badge badge-neutral" id="badge-dir">-</div>
                         </div>
 
                         <div class="map-legend">
@@ -705,11 +759,18 @@
         let showThresholds = false;
         let activeTab = 'forecast';
         let mobileChartExpanded = false;
+        let activeRequestId = 0;
 
-        // Cache Data Mentah
+        // Daftar Baserun & Cache API supaya pencocokan timeframe cepat & hemat request
+        let allBaseruns = [];
+        const forecastCache = new Map();
+        const validationCache = new Map();
+        const spatialCache = new Map();
+
+        // State Data yang Sedang Ditampilkan
         let rawForecastData = null;
-        let rawValidationData = null;
-        let rawSpatialData = null;
+        let rawValidationData = null; // null jika periode terpilih belum punya hasil validasi
+        let rawSpatialData = null;    // null jika periode terpilih belum punya hasil validasi spasial
 
         let forecastChartObj = null;
         let validationChartObj = null;
@@ -718,7 +779,6 @@
         let heatLayerSpeed = null;
         let heatLayerDir = null;
 
-        // Deteksi apakah grafik sedang butuh mode ringkas (Layar HP & tidak diperlebar)
         function isCompactMobileChart() {
             return window.innerWidth <= 768 && !mobileChartExpanded;
         }
@@ -771,13 +831,54 @@
             return arrows[d] || dir;
         }
 
-        // ================= FORMAT LABEL DROPDOWN KE RENTANG WAKTU PRAKIRAAN =================
+        // ================= PARSER RENTANG WAKTU UNTUK SINKRONISASI PREDIKSI & VALIDASI =================
+        function parseTimeRange(rangeStr) {
+            if (!rangeStr) return null;
+            const months = {
+                jan:0, feb:1, mar:2, apr:3, mei:4, may:4, jun:5,
+                jul:6, agt:7, agu:7, aug:7, sep:8, okt:9, oct:9, nov:10, des:11, dec:11
+            };
+            const dateMatches = [...rangeStr.matchAll(/(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})/g)];
+            const timeMatches = [...rangeStr.matchAll(/(\d{1,2})[:.](\d{2})/g)];
+
+            if (dateMatches.length === 0 || timeMatches.length < 2) return null;
+
+            const d1 = parseInt(dateMatches[0][1], 10);
+            const m1 = months[dateMatches[0][2].toLowerCase().substring(0, 3)];
+            const y1 = parseInt(dateMatches[0][3], 10);
+            const h1 = parseInt(timeMatches[0][1], 10);
+            const min1 = parseInt(timeMatches[0][2], 10);
+            if (m1 === undefined) return null;
+
+            const startMs = Date.UTC(y1, m1, d1, h1 - 7, min1, 0);
+
+            const lastDate = dateMatches.length >= 2 ? dateMatches[dateMatches.length - 1] : dateMatches[0];
+            const d2 = parseInt(lastDate[1], 10);
+            const m2 = months[lastDate[2].toLowerCase().substring(0, 3)];
+            const y2 = parseInt(lastDate[3], 10);
+            const h2 = parseInt(timeMatches[1][1], 10);
+            const min2 = parseInt(timeMatches[1][2], 10);
+            if (m2 === undefined) return null;
+
+            let endMs = Date.UTC(y2, m2, d2, h2 - 7, min2, 0);
+            if (dateMatches.length === 1 && endMs <= startMs) {
+                endMs += 24 * 3600 * 1000;
+            }
+
+            return { start: startMs, end: endMs };
+        }
+
+        function isSameTimeframe(rangeA, rangeB) {
+            if (!rangeA || !rangeB) return false;
+            return Math.abs(rangeA.start - rangeB.start) <= 3600 * 1000 &&
+                   Math.abs(rangeA.end - rangeB.end) <= 3600 * 1000;
+        }
+
         function cleanTitleRange(rangeStr) {
             if (!rangeStr) return '';
             return rangeStr.trim().replace(/^\(+|\)+$/g, '').trim();
         }
 
-        // Estimasi instan dari kode baserun YYYYMMDD_HHMM UTC -> Rentang Prakiraan 12 Jam WIB
         function estimateForecastRangeFromBaserun(rawStr) {
             if (!rawStr) return rawStr;
             const match = rawStr.match(/(\d{4})(\d{2})(\d{2})[_-\s]?(\d{2})(\d{2})?/);
@@ -789,7 +890,6 @@
             const hourUTC = parseInt(match[4], 10);
             const minUTC = match[5] ? parseInt(match[5], 10) : 0;
 
-            // Baserun UTC -> WIB (+7 jam), jendela prakiraan dimulai +1 jam s.d. +13 jam (12 jam)
             const startWIB = new Date(Date.UTC(year, month, day, hourUTC + 8, minUTC));
             const endWIB = new Date(Date.UTC(year, month, day, hourUTC + 20, minUTC));
 
@@ -827,6 +927,66 @@
             }
         }
 
+        // ================= FETCHERS DENGAN CACHE =================
+        function fetchForecastCached(filename) {
+            if (!forecastCache.has(filename)) {
+                const p = fetch(`${BASE_API_URL}/api/forecast-12h?filename=${encodeURIComponent(filename)}`)
+                    .then(r => { if (!r.ok) throw new Error('Forecast error'); return r.json(); })
+                    .catch(err => { forecastCache.delete(filename); throw err; });
+                forecastCache.set(filename, p);
+            }
+            return forecastCache.get(filename);
+        }
+
+        function fetchValidationCached(filename) {
+            if (!validationCache.has(filename)) {
+                const p = fetch(`${BASE_API_URL}/api/validation-12h?filename=${encodeURIComponent(filename)}`)
+                    .then(r => { if (!r.ok) throw new Error('Validation error'); return r.json(); })
+                    .catch(() => { validationCache.delete(filename); return null; });
+                validationCache.set(filename, p);
+            }
+            return validationCache.get(filename);
+        }
+
+        function fetchSpatialCached(filename) {
+            if (!spatialCache.has(filename)) {
+                const p = fetch(`${BASE_API_URL}/api/rmse-spatial?filename=${encodeURIComponent(filename)}`)
+                    .then(r => { if (!r.ok) throw new Error('Spatial error'); return r.json(); })
+                    .catch(() => { spatialCache.delete(filename); return null; });
+                spatialCache.set(filename, p);
+            }
+            return spatialCache.get(filename);
+        }
+
+        // Cari file baserun yang menyimpan hasil validasi untuk rentang waktu yang sama dengan prediksi
+        async function findMatchingValidationForForecast(targetForecastRange, selectedIndex) {
+            if (!targetForecastRange || allBaseruns.length === 0) return null;
+
+            // Validasi untuk prediksi pada selectedIndex disimpan pada baserun yang lebih baru (index <= selectedIndex)
+            // Prioritaskan offset -3 (36 jam), lalu -2, -1, 0, -4, -5, -6, -7, -8
+            const priorityOffsets = [-3, -2, -1, 0, -4, -5, -6, -7, -8];
+            const candidateIndices = [];
+
+            priorityOffsets.forEach(offset => {
+                const idx = selectedIndex + offset;
+                if (idx >= 0 && idx < allBaseruns.length && !candidateIndices.includes(idx)) {
+                    candidateIndices.push(idx);
+                }
+            });
+
+            for (const idx of candidateIndices) {
+                const candidateFile = allBaseruns[idx].filename;
+                const valData = await fetchValidationCached(candidateFile);
+                if (valData && valData.title_range) {
+                    const valRange = parseTimeRange(valData.title_range);
+                    if (isSameTimeframe(targetForecastRange, valRange)) {
+                        return { filename: candidateFile, data: valData };
+                    }
+                }
+            }
+            return null;
+        }
+
         // ================= KONTROL TAB & INTERAKSI =================
         function switchTab(tabName) {
             activeTab = tabName;
@@ -854,8 +1014,22 @@
             document.getElementById('unit-knot').classList.toggle('active', unit === 'knot');
 
             if (rawForecastData) renderForecastView(rawForecastData);
-            if (rawValidationData) renderValidationView(rawValidationData);
-            if (rawSpatialData) renderSpatialMetrics(rawSpatialData);
+
+            if (rawValidationData) {
+                renderValidationView(rawValidationData);
+            } else {
+                renderEmptyValidationState(
+                    rawForecastData?.title_range || '',
+                    rawForecastData?.waktu || [],
+                    'Data observasi HF Radar untuk periode prakiraan ini belum tersedia.'
+                );
+            }
+
+            if (rawSpatialData) {
+                renderSpatialMetrics(rawSpatialData);
+            } else {
+                renderEmptySpatialState();
+            }
         }
 
         function toggleThresholds() {
@@ -875,7 +1049,6 @@
             lbl.innerText = mobileChartExpanded ? 'Pas Layar' : 'Perlebar';
 
             if (rawForecastData) {
-                // Destroy & buat ulang kanvas agar lebar responsif langsung akurat
                 if (forecastChartObj) { forecastChartObj.destroy(); forecastChartObj = null; }
                 renderForecastView(rawForecastData);
             }
@@ -894,7 +1067,6 @@
             });
         }
 
-        // Re-adjust layout grafik saat rotasi layar HP
         let resizeTimer = null;
         window.addEventListener('resize', () => {
             clearTimeout(resizeTimer);
@@ -904,20 +1076,20 @@
             }, 220);
         });
 
-        // ================= FETCH BASERUN =================
+        // ================= LOAD BASERUN & ORCHESTRATION =================
         async function loadBaseruns() {
             try {
                 const response = await fetch(`${BASE_API_URL}/api/baseruns`);
                 if (!response.ok) return;
                 const jsonRes = await response.json();
 
-                const fileList = jsonRes.data || [];
+                allBaseruns = jsonRes.data || [];
                 const dropdown = document.getElementById('baserun-dropdown');
                 dropdown.innerHTML = '';
 
-                if (fileList.length === 0) return;
+                if (allBaseruns.length === 0) return;
 
-                fileList.forEach((file, index) => {
+                allBaseruns.forEach((file, index) => {
                     const option = document.createElement('option');
                     option.value = file.filename;
                     const readableRange = estimateForecastRangeFromBaserun(file.label || file.filename);
@@ -925,79 +1097,81 @@
                     dropdown.appendChild(option);
                 });
 
-                loadAllDataForBaserun(fileList[0].filename);
+                loadSynchronizedPeriod(allBaseruns[0].filename, 0);
 
-                // Sinkronkan label dropdown lainnya dengan title_range asli dari server di latar belakang
-                const prefetchSlice = fileList.slice(1, 12);
-                prefetchSlice.forEach(file => {
-                    fetch(`${BASE_API_URL}/api/forecast-12h?filename=${encodeURIComponent(file.filename)}`)
-                        .then(r => r.ok ? r.json() : null)
+                // Sinkronkan label dropdown dengan title_range asli dari API di latar belakang
+                allBaseruns.slice(1, 12).forEach(file => {
+                    fetchForecastCached(file.filename)
                         .then(d => {
-                            if (d && d.title_range) {
-                                updateDropdownOptionText(file.filename, d.title_range);
-                            }
+                            if (d && d.title_range) updateDropdownOptionText(file.filename, d.title_range);
                         })
                         .catch(() => {});
                 });
 
                 dropdown.addEventListener('change', function() {
-                    loadAllDataForBaserun(this.value);
+                    loadSynchronizedPeriod(this.value, this.selectedIndex);
                 });
             } catch (err) {
                 console.error("Gagal memuat daftar baserun:", err);
             }
         }
 
-        function loadAllDataForBaserun(filename) {
-            loadForecastData(filename);
-            loadValidationData(filename);
-            loadSpatialData(filename);
-        }
+        async function loadSynchronizedPeriod(selectedFilename, selectedIndex) {
+            const reqId = ++activeRequestId;
 
-        // ================= 1. PRAKIRAAN OPERASIONAL =================
-        async function loadForecastData(filename) {
             try {
-                const response = await fetch(`${BASE_API_URL}/api/forecast-12h?filename=${encodeURIComponent(filename)}`);
-                if (!response.ok) throw new Error("API Forecast gagal");
-                rawForecastData = await response.json();
+                // 1. Muat data Prakiraan untuk periode yang dipilih
+                const fcData = await fetchForecastCached(selectedFilename);
+                if (reqId !== activeRequestId) return;
 
-                // Pastikan teks pada dropdown sama persis dengan tulisan rentang di Prakiraan Arus 12 Jam
-                if (rawForecastData.title_range) {
-                    updateDropdownOptionText(filename, rawForecastData.title_range);
+                rawForecastData = fcData;
+                if (fcData.title_range) {
+                    updateDropdownOptionText(selectedFilename, fcData.title_range);
                 }
+                renderForecastView(fcData);
 
-                renderForecastView(rawForecastData);
+                // 2. Cari apakah periode Prakiraan ini sudah punya data Validasi yang waktunya sama persis
+                const targetRange = parseTimeRange(fcData.title_range);
+                const matchedVal = await findMatchingValidationForForecast(targetRange, selectedIndex);
+                if (reqId !== activeRequestId) return;
+
+                if (matchedVal && matchedVal.data) {
+                    rawValidationData = matchedVal.data;
+                    renderValidationView(matchedVal.data, fcData.title_range);
+
+                    // Muat peta RMSE Spasial dari file yang waktunya sama tersebut
+                    const spData = await fetchSpatialCached(matchedVal.filename);
+                    if (reqId !== activeRequestId) return;
+
+                    if (spData && spData.img_speed) {
+                        rawSpatialData = spData;
+                        renderSpatialLayersAndMetrics(spData);
+                    } else {
+                        rawSpatialData = null;
+                        renderEmptySpatialState();
+                    }
+                } else {
+                    // Belum/tidak ada data validasi untuk periode ini -> tampilkan grafik kosong + pesan di tengah
+                    rawValidationData = null;
+                    rawSpatialData = null;
+                    renderEmptyValidationState(
+                        fcData.title_range || '',
+                        fcData.waktu || [],
+                        'Data observasi HF Radar untuk periode prakiraan ini belum tersedia.'
+                    );
+                    renderEmptySpatialState();
+                }
             } catch (err) {
-                console.error("Gagal memuat grafik prakiraan:", err);
+                console.error("Gagal menyinkronkan periode data:", err);
             }
         }
 
+        // ================= 1. RENDER PRAKIRAAN OPERASIONAL =================
         function checkIsForecastOutdated(titleRange) {
-            if (!titleRange) return false;
-            try {
-                const months = { jan:0, feb:1, mar:2, apr:3, mei:4, jun:5, jul:6, agt:7, sep:8, okt:9, nov:10, des:11 };
-                const dateMatches = [...titleRange.matchAll(/(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})/g)];
-                const timeMatches = [...titleRange.matchAll(/(\d{1,2}):(\d{2})/g)];
-
-                if (dateMatches.length === 0 || timeMatches.length === 0) return false;
-
-                const lastDate = dateMatches[dateMatches.length - 1];
-                const lastTime = timeMatches[timeMatches.length - 1];
-
-                const day = parseInt(lastDate[1], 10);
-                const monthKey = lastDate[2].toLowerCase().substring(0, 3);
-                const year = parseInt(lastDate[3], 10);
-                const hour = parseInt(lastTime[1], 10);
-                const min = parseInt(lastTime[2], 10);
-
-                if (months[monthKey] === undefined) return false;
-
-                const endTimeUTC = new Date(Date.UTC(year, months[monthKey], day, hour - 7, min, 0));
-                const adjustedLimit = new Date(endTimeUTC.getTime() - (90 * 60 * 1000));
-                return new Date() > adjustedLimit;
-            } catch (e) {
-                return false;
-            }
+            const parsed = parseTimeRange(titleRange);
+            if (!parsed) return false;
+            const adjustedLimit = new Date(parsed.end - (90 * 60 * 1000));
+            return new Date() > adjustedLimit;
         }
 
         function renderForecastView(data) {
@@ -1025,7 +1199,6 @@
             }
             document.getElementById('no-data-forecast').style.display = 'none';
 
-            // Update KPI Cards & Narasi
             const peakSpeedDisp = conv(data.summary.peak_speed).toFixed(2);
             const risk = getRiskStatus(data.summary.peak_speed);
             const domDirUpper = (data.summary.dom_dir || '-').toUpperCase();
@@ -1043,7 +1216,6 @@
             document.getElementById('forecast-summary').innerHTML =
                 `Kecepatan arus laut diprediksi mencapai puncaknya pada <b>${data.summary.peak_time} WIB</b> dengan kecepatan maksimum <b>${peakSpeedDisp} ${unitFullStr()}</b> (Status: <b>${risk.text}</b>). Secara umum, pergerakan arus dominan menuju ke arah <b>${domDirUpper}</b>.`;
 
-            // Konversi Array Data Grafik
             const convertedSpeeds = data.kecepatan.map(v => conv(v));
             const pointColors = data.kecepatan.map(v => getRiskStatus(v).point);
             const factor = currentUnit === 'knot' ? 1.94384 : 1;
@@ -1053,7 +1225,6 @@
                 yMaxGlobal = Math.max(yMaxGlobal, 2.9 * factor);
             }
 
-            // Blok Anotasi 3 Jam (Adaptif Desktop vs Mobile)
             const dinamicAnnotations = {};
             if (data.anotasi_blok) {
                 data.anotasi_blok.forEach((blok, index) => {
@@ -1068,7 +1239,6 @@
                         type: 'box', xMin: boxMin, xMax: boxMax, backgroundColor: bgColor, borderWidth: 0
                     };
 
-                    // Di layar HP ringkas teks blok agar 4 kolom tidak saling bertumpukan
                     const lblContent = isCompact
                         ? [`${conv(blok.max_v).toFixed(2)} ${unitStr()}`, blockDirMobile(blok.arah)]
                         : [`Maks: ${conv(blok.max_v).toFixed(2)} ${unitStr()}`, `Arah: ${blok.arah}`];
@@ -1095,7 +1265,6 @@
                 });
             }
 
-            // Garis Ambang Keselamatan (Opsional via Toggle)
             if (showThresholds) {
                 const levels = [
                     { id: 'siaga', val: 1.5 * factor, label: `SIAGA (${(1.5 * factor).toFixed(1)} ${unitStr()})`, color: 'rgba(234, 179, 8, 0.7)' },
@@ -1116,7 +1285,6 @@
                 });
             }
 
-            // DataLabels Anti-Tumpuk di HP: selang-seling Atas/Bawah + auto collision detection
             const dataLabelsConfig = {
                 display: isCompact ? 'auto' : true,
                 clamp: true,
@@ -1230,29 +1398,83 @@
             }
         }
 
-        // ================= 2. VALIDASI TIME-SERIES (MODEL VS HF RADAR) =================
-        async function loadValidationData(filename) {
-            try {
-                const response = await fetch(`${BASE_API_URL}/api/validation-12h?filename=${encodeURIComponent(filename)}`);
-                if (!response.ok) throw new Error("API Validation gagal");
-                rawValidationData = await response.json();
-                renderValidationView(rawValidationData);
-            } catch (err) {
-                console.error("Gagal memuat grafik validasi:", err);
+        // ================= 2. RENDER VALIDASI TIME-SERIES (ATAU GRAFIK KOSONG JIKA BELUM ADA) =================
+        function renderEmptyValidationState(rangeText, hourLabels, reasonText) {
+            document.getElementById('validation-range').innerText = rangeText || '';
+            document.getElementById('validation-narrative-box').style.borderLeftColor = '#64748b';
+            document.getElementById('validation-summary').innerHTML =
+                `<span style="color: #94a3b8;">Belum terdapat hasil validasi observasi HF Radar pada periode <b>${cleanTitleRange(rangeText) || 'ini'}</b>.</span>`;
+
+            document.getElementById('empty-val-title').innerText = 'Tidak Ada Hasil Validasi';
+            document.getElementById('empty-val-sub').innerText = reasonText || 'Data observasi HF Radar untuk periode ini belum tersedia.';
+            document.getElementById('no-data-validation').style.display = 'flex';
+
+            const isMobile = isMobileScreen();
+            const factor = currentUnit === 'knot' ? 1.94384 : 1;
+            const fallbackLabels = (hourLabels && hourLabels.length > 0)
+                ? hourLabels
+                : ['07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
+
+            const xTicksEmpty = {
+                color: '#64748b', maxRotation: 0, autoSkip: true,
+                maxTicksLimit: isMobile ? 6 : 12,
+                font: { family: 'JetBrains Mono', size: isMobile ? 10 : 11 }
+            };
+
+            // Gambar kerangka grafik kosong dengan sumbu jam yang sama persis dengan prediksi
+            if (validationChartObj) {
+                validationChartObj.destroy();
+                validationChartObj = null;
             }
+
+            const ctxValidation = document.getElementById('validationChart').getContext('2d');
+            validationChartObj = new Chart(ctxValidation, {
+                type: 'line',
+                data: {
+                    labels: fallbackLabels,
+                    datasets: []
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    animation: false,
+                    layout: { padding: { top: 14, bottom: 6 } },
+                    plugins: {
+                        legend: { display: false },
+                        annotation: { annotations: {} },
+                        datalabels: { display: false },
+                        tooltip: { enabled: false }
+                    },
+                    scales: {
+                        x: {
+                            ticks: xTicksEmpty,
+                            grid: { color: 'rgba(148, 163, 184, 0.04)' },
+                            offset: true
+                        },
+                        y: {
+                            min: 0,
+                            suggestedMax: 3.0 * factor,
+                            ticks: { color: '#64748b', font: { family: 'JetBrains Mono', size: isMobile ? 10 : 11 } },
+                            grid: { color: 'rgba(148, 163, 184, 0.06)' }
+                        }
+                    }
+                }
+            });
         }
 
-        function renderValidationView(data) {
-            document.getElementById('validation-range').innerText = data.title_range || '';
+        function renderValidationView(data, syncedRangeTitle = null) {
+            const displayRange = syncedRangeTitle || data.title_range || '';
+            document.getElementById('validation-range').innerText = displayRange;
+            document.getElementById('validation-narrative-box').style.borderLeftColor = '#f43f5e';
             const isMobile = isMobileScreen();
 
             if (!data.waktu || data.waktu.length === 0) {
-                document.getElementById('no-data-validation').style.display = 'flex';
-                document.getElementById('validation-summary').innerText = '-';
-                if (validationChartObj) { validationChartObj.destroy(); validationChartObj = null; }
+                renderEmptyValidationState(
+                    displayRange,
+                    rawForecastData?.waktu || [],
+                    'Data observasi HF Radar tidak tersedia pada periode ini.'
+                );
                 return;
             }
-            document.getElementById('no-data-validation').style.display = 'none';
 
             // 1. Penyaringan Titik Per Jam
             const observasiTersaringMs = new Array(data.observasi.length).fill(null);
@@ -1277,14 +1499,26 @@
             const factor = currentUnit === 'knot' ? 1.94384 : 1;
             const predConverted = data.prediksi.map(v => conv(v));
             const obsConverted = observasiTersaringMs.map(v => conv(v));
+            const validObsConv = obsConverted.filter(n => n !== null && !isNaN(n));
+
+            // Jika seluruh jam dalam periode tersebut kosong / tidak lolos syarat radar, tampilkan grafik kosong dengan pesan di tengah
+            if (validObsConv.length === 0) {
+                renderEmptyValidationState(
+                    displayRange,
+                    data.waktu,
+                    'Data observasi HF Radar pada periode ini kosong atau di bawah ambang ketersediaan 50%.'
+                );
+                return;
+            }
+
+            document.getElementById('no-data-validation').style.display = 'none';
 
             const maxPred = Math.max(...predConverted);
-            const validObsConv = obsConverted.filter(n => n !== null && !isNaN(n));
-            const maxObs = validObsConv.length > 0 ? Math.max(...validObsConv) : 0;
+            const maxObs = Math.max(...validObsConv);
             let yMaxGlobal = Math.max(maxPred, maxObs) + (0.9 * factor);
             if (!isFinite(yMaxGlobal) || isNaN(yMaxGlobal)) yMaxGlobal = 3.0 * factor;
 
-            // 2. Anotasi Blok 3 Jam (Anti-Tumpuk di HP)
+            // 2. Anotasi Blok 3 Jam
             const dinamicAnnotations = {};
             data.anotasi_blok.forEach((blok, index) => {
                 const startIndex = index * 3;
@@ -1358,7 +1592,6 @@
             });
 
             // 3. Kesimpulan Narasi Validasi
-            const validObsSpeedsConv = [];
             const validObsDirs = [];
             let peakObsSpeed = -1;
             let peakObsTime = '-';
@@ -1366,28 +1599,21 @@
             for (let i = 0; i < obsConverted.length; i++) {
                 const val = obsConverted[i];
                 if (val !== null && !isNaN(val)) {
-                    validObsSpeedsConv.push(val);
                     if (data.arah_obs_titik && data.arah_obs_titik[i]) validObsDirs.push(data.arah_obs_titik[i]);
                     if (val > peakObsSpeed) { peakObsSpeed = val; peakObsTime = data.waktu[i]; }
                 }
             }
 
-            const elValSummary = document.getElementById('validation-summary');
-            if (validObsSpeedsConv.length > 0) {
-                const dirCountGlobal = {};
-                let maxCountGlobal = 0;
-                let domDirGlobal = '-';
-                validObsDirs.forEach(d => {
-                    dirCountGlobal[d] = (dirCountGlobal[d] || 0) + 1;
-                    if (dirCountGlobal[d] > maxCountGlobal) { maxCountGlobal = dirCountGlobal[d]; domDirGlobal = d; }
-                });
+            const dirCountGlobal = {};
+            let maxCountGlobal = 0;
+            let domDirGlobal = '-';
+            validObsDirs.forEach(d => {
+                dirCountGlobal[d] = (dirCountGlobal[d] || 0) + 1;
+                if (dirCountGlobal[d] > maxCountGlobal) { maxCountGlobal = dirCountGlobal[d]; domDirGlobal = d; }
+            });
 
-                elValSummary.innerHTML =
-                    `Kecepatan arus observasi HF Radar mencapai puncak pada <b>${peakObsTime} WIB</b> sebesar <b>${peakObsSpeed.toFixed(2)} ${unitFullStr()}</b> dengan pergerakan dominan menuju ke arah <b>${domDirGlobal.toUpperCase()}</b>.`;
-            } else {
-                elValSummary.innerHTML =
-                    `<span style="color: #fca5a5;">Tidak ada data observasi HF Radar valid yang memenuhi ambang ketersediaan data (minimal 50%) pada periode ini.</span>`;
-            }
+            document.getElementById('validation-summary').innerHTML =
+                `Kecepatan arus observasi HF Radar mencapai puncak pada <b>${peakObsTime} WIB</b> sebesar <b>${peakObsSpeed.toFixed(2)} ${unitFullStr()}</b> dengan pergerakan dominan menuju ke arah <b>${domDirGlobal.toUpperCase()}</b>.`;
 
             const tooltipCallbacks = {
                 label: function(context) {
@@ -1405,7 +1631,8 @@
                 font: { family: 'JetBrains Mono', size: isMobile ? 10 : 11 }
             };
 
-            if (validationChartObj) {
+            // Buat ulang chart jika sebelumnya dalam mode empty kerangka (0 dataset)
+            if (validationChartObj && validationChartObj.data.datasets.length === 2) {
                 validationChartObj.data.labels = data.waktu;
                 validationChartObj.data.datasets[0].data = predConverted;
                 validationChartObj.data.datasets[0].arah = data.arah_pred_titik;
@@ -1417,6 +1644,10 @@
                 validationChartObj.options.plugins.tooltip.callbacks = tooltipCallbacks;
                 validationChartObj.update();
             } else {
+                if (validationChartObj) {
+                    validationChartObj.destroy();
+                    validationChartObj = null;
+                }
                 const ctxValidation = document.getElementById('validationChart').getContext('2d');
                 validationChartObj = new Chart(ctxValidation, {
                     type: 'line',
@@ -1487,31 +1718,49 @@
             L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}').addTo(mapDir);
         }
 
-        async function loadSpatialData(filename) {
-            try {
-                const response = await fetch(`${BASE_API_URL}/api/rmse-spatial?filename=${encodeURIComponent(filename)}`);
-                rawSpatialData = await response.json();
+        function renderEmptySpatialState() {
+            if (heatLayerSpeed) { mapSpeed.removeLayer(heatLayerSpeed); heatLayerSpeed = null; }
+            if (heatLayerDir) { mapDir.removeLayer(heatLayerDir); heatLayerDir = null; }
 
-                if (heatLayerSpeed) mapSpeed.removeLayer(heatLayerSpeed);
-                if (heatLayerDir) mapDir.removeLayer(heatLayerDir);
+            document.getElementById('empty-map-speed').style.display = 'flex';
+            document.getElementById('empty-map-dir').style.display = 'flex';
 
-                if (!rawSpatialData.img_speed) {
-                    document.getElementById('rmse-speed-val').innerText = '-';
-                    document.getElementById('rmse-dir-val').innerText = '-';
-                    document.getElementById('tab-rmse-pill').innerText = 'RMSE: N/A';
-                    return;
-                }
+            document.getElementById('rmse-speed-val').innerText = '-';
+            document.getElementById('rmse-speed-unit').innerText = unitStr();
+            document.getElementById('rmse-dir-val').innerText = '-';
 
-                const urlSpeed = 'data:image/png;base64,' + rawSpatialData.img_speed;
-                heatLayerSpeed = L.imageOverlay(urlSpeed, rawSpatialData.bounds, { opacity: 0.85 }).addTo(mapSpeed);
+            const badgeSpeed = document.getElementById('badge-speed');
+            badgeSpeed.className = 'badge badge-neutral';
+            badgeSpeed.innerText = 'Belum Tersedia';
 
-                const urlDir = 'data:image/png;base64,' + rawSpatialData.img_dir;
-                heatLayerDir = L.imageOverlay(urlDir, rawSpatialData.bounds, { opacity: 0.85 }).addTo(mapDir);
+            const badgeDir = document.getElementById('badge-dir');
+            badgeDir.className = 'badge badge-neutral';
+            badgeDir.innerText = 'Belum Tersedia';
 
-                renderSpatialMetrics(rawSpatialData);
-            } catch (err) {
-                console.error("Gagal memuat peta spasial RMSE:", err);
-            }
+            const tabPill = document.getElementById('tab-rmse-pill');
+            tabPill.innerText = 'Belum Ada Validasi';
+            tabPill.style.color = '#94a3b8';
+
+            document.getElementById('legend-speed-title').innerText = `Batas Error (${unitStr()})`;
+            document.getElementById('legend-speed-labels').innerHTML = currentUnit === 'knot'
+                ? '<span>0</span><span>0.39</span><span>0.78+</span>'
+                : '<span>0</span><span>0.2</span><span>0.4+</span>';
+        }
+
+        function renderSpatialLayersAndMetrics(data) {
+            if (heatLayerSpeed) mapSpeed.removeLayer(heatLayerSpeed);
+            if (heatLayerDir) mapDir.removeLayer(heatLayerDir);
+
+            document.getElementById('empty-map-speed').style.display = 'none';
+            document.getElementById('empty-map-dir').style.display = 'none';
+
+            const urlSpeed = 'data:image/png;base64,' + data.img_speed;
+            heatLayerSpeed = L.imageOverlay(urlSpeed, data.bounds, { opacity: 0.85 }).addTo(mapSpeed);
+
+            const urlDir = 'data:image/png;base64,' + data.img_dir;
+            heatLayerDir = L.imageOverlay(urlDir, data.bounds, { opacity: 0.85 }).addTo(mapDir);
+
+            renderSpatialMetrics(data);
         }
 
         function renderSpatialMetrics(data) {
