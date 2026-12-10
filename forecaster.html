@@ -8,10 +8,10 @@
     <!-- PWA Meta Tags -->
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0f172a">
-    <link rel="apple-touch-icon" href="logo_bmkg2.png">
+    <link rel="apple-touch-icon" href="logo_marlin.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="icon" href="logo_bmkg2.png" type="image/png">
+    <link rel="icon" href="logo_marlin.png" type="image/png">
 
     <!-- Google Fonts: Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -213,7 +213,6 @@
         }
         .action-chip.active svg { color: #fb923c; }
 
-        /* Tombol Perlebar Grafik khusus HP */
         .mobile-expand-btn {
             display: none;
             background: rgba(56, 189, 248, 0.1);
@@ -346,7 +345,6 @@
         }
         .empty-overlay svg { width: 28px; height: 28px; }
 
-        /* Overlay transparan agar grid grafik kosong tetap terlihat di belakang teks */
         .empty-chart-center {
             display: none; position: absolute; inset: 0;
             background: rgba(6, 11, 20, 0.25);
@@ -428,7 +426,6 @@
             font-size: 0.62rem; color: var(--text-secondary); margin-top: 4px; font-weight: 600;
         }
 
-        /* Overlay tengah peta spasial saat belum ada validasi */
         .empty-map-center {
             display: none; position: absolute; inset: 0;
             background: rgba(6, 11, 20, 0.45);
@@ -478,7 +475,7 @@
     <!-- NAVBAR -->
     <header class="navbar">
         <div class="nav-left">
-            <img src="Logo_BMKG.png" onerror="this.onerror=null;this.src='logo_bmkg2.png';" alt="BMKG">
+            <img src="logo_marlin.png" alt="Logo MARLIN">
             <div class="brand-group">
                 <h1>MARLIN</h1>
                 <span class="mode-pill">Forecaster</span>
@@ -525,13 +522,11 @@
             </div>
 
             <div class="control-group">
-                <!-- Toggle Satuan m/s vs Knot -->
                 <div class="segmented-unit mono-num" title="Ubah Satuan Kecepatan">
                     <button id="unit-ms" class="unit-btn active" onclick="setUnit('ms')">m/s</button>
                     <button id="unit-knot" class="unit-btn" onclick="setUnit('knot')">Knot</button>
                 </div>
 
-                <!-- Toggle Garis Ambang Bahaya -->
                 <button id="btn-threshold" class="action-chip" onclick="toggleThresholds()" title="Tampilkan garis batas Siaga, Waspada, dan Awas">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M3 12h18"/><path d="M3 6h18"/><path d="M3 18h18"/>
@@ -544,7 +539,6 @@
         <!-- ================= TAB 1: PRAKIRAAN OPERASIONAL ================= -->
         <section id="view-forecast" class="tab-view active">
 
-            <!-- KPI METRIC STRIP -->
             <div class="kpi-grid">
                 <div class="kpi-card">
                     <span class="kpi-label">Puncak Kecepatan</span>
@@ -575,7 +569,6 @@
                 </div>
             </div>
 
-            <!-- PANEL GRAFIK PRAKIRAAN 12 JAM -->
             <div class="glass-panel">
                 <div class="panel-header">
                     <div class="panel-title-wrap">
@@ -594,7 +587,6 @@
                             <span>DATA TIDAK UPDATE</span>
                         </div>
 
-                        <!-- Tombol Opsi Perlebar Grafik di Layar HP -->
                         <button id="btn-expand-chart" class="mobile-expand-btn" onclick="toggleMobileChartExpand()">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                 <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
@@ -604,7 +596,6 @@
                     </div>
                 </div>
 
-                <!-- NARASI + TOMBOL SALIN TEKS -->
                 <div class="narrative-box">
                     <p id="forecast-summary" class="narrative-text">Memuat kesimpulan data prakiraan...</p>
                     <button class="copy-btn" onclick="copyNarrative()" id="btn-copy-narrative" title="Salin teks narasi">
@@ -615,7 +606,6 @@
                     </button>
                 </div>
 
-                <!-- KANVAS GRAFIK -->
                 <div id="forecast-scroll-outer" class="chart-scroll-outer">
                     <div class="chart-stage">
                         <div id="no-data-forecast" class="empty-overlay">
@@ -630,10 +620,9 @@
             </div>
         </section>
 
-        <!-- ================= TAB 2: EVALUASI & VALIDASI (WAKTU SINKRON DENGAN PREDIKSI) ================= -->
+        <!-- ================= TAB 2: EVALUASI & VALIDASI ================= -->
         <section id="view-validation" class="tab-view">
 
-            <!-- GRAFIK TIME SERIES VALIDASI MODEL VS HF RADAR -->
             <div class="glass-panel">
                 <div class="panel-header">
                     <div class="panel-title-wrap">
@@ -650,7 +639,6 @@
                 </div>
 
                 <div class="chart-stage-compact">
-                    <!-- TULISAN DI TENGAH GRAFIK KOSONG SAAT TIDAK ADA HASIL VALIDASI -->
                     <div id="no-data-validation" class="empty-chart-center">
                         <div class="empty-center-card">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -664,9 +652,7 @@
                 </div>
             </div>
 
-            <!-- DUA PETA VALIDASI SPASIAL RMSE -->
             <div class="spatial-grid">
-                <!-- RMSE KECEPATAN -->
                 <div class="glass-panel">
                     <div class="panel-header">
                         <div class="panel-title-wrap">
@@ -705,7 +691,6 @@
                     </div>
                 </div>
 
-                <!-- RMSE ARAH -->
                 <div class="glass-panel">
                     <div class="panel-header">
                         <div class="panel-title-wrap">
@@ -754,23 +739,20 @@
 
         Chart.register(ChartDataLabels);
 
-        // State Interaktif Frontend
-        let currentUnit = 'ms'; // 'ms' atau 'knot'
+        let currentUnit = 'ms';
         let showThresholds = false;
         let activeTab = 'forecast';
         let mobileChartExpanded = false;
         let activeRequestId = 0;
 
-        // Daftar Baserun & Cache API supaya pencocokan timeframe cepat & hemat request
         let allBaseruns = [];
         const forecastCache = new Map();
         const validationCache = new Map();
         const spatialCache = new Map();
 
-        // State Data yang Sedang Ditampilkan
         let rawForecastData = null;
-        let rawValidationData = null; // null jika periode terpilih belum punya hasil validasi
-        let rawSpatialData = null;    // null jika periode terpilih belum punya hasil validasi spasial
+        let rawValidationData = null;
+        let rawSpatialData = null;
 
         let forecastChartObj = null;
         let validationChartObj = null;
@@ -787,7 +769,6 @@
             return window.innerWidth <= 768;
         }
 
-        // Helper Konversi Satuan & Status Risiko
         function conv(valMs) {
             if (valMs === null || valMs === undefined || isNaN(valMs)) return null;
             return currentUnit === 'knot' ? valMs * 1.94384 : valMs;
@@ -831,7 +812,6 @@
             return arrows[d] || dir;
         }
 
-        // ================= PARSER RENTANG WAKTU UNTUK SINKRONISASI PREDIKSI & VALIDASI =================
         function parseTimeRange(rangeStr) {
             if (!rangeStr) return null;
             const months = {
@@ -927,7 +907,6 @@
             }
         }
 
-        // ================= FETCHERS DENGAN CACHE =================
         function fetchForecastCached(filename) {
             if (!forecastCache.has(filename)) {
                 const p = fetch(`${BASE_API_URL}/api/forecast-12h?filename=${encodeURIComponent(filename)}`)
@@ -958,12 +937,9 @@
             return spatialCache.get(filename);
         }
 
-        // Cari file baserun yang menyimpan hasil validasi untuk rentang waktu yang sama dengan prediksi
         async function findMatchingValidationForForecast(targetForecastRange, selectedIndex) {
             if (!targetForecastRange || allBaseruns.length === 0) return null;
 
-            // Validasi untuk prediksi pada selectedIndex disimpan pada baserun yang lebih baru (index <= selectedIndex)
-            // Prioritaskan offset -3 (36 jam), lalu -2, -1, 0, -4, -5, -6, -7, -8
             const priorityOffsets = [-3, -2, -1, 0, -4, -5, -6, -7, -8];
             const candidateIndices = [];
 
@@ -987,7 +963,6 @@
             return null;
         }
 
-        // ================= KONTROL TAB & INTERAKSI =================
         function switchTab(tabName) {
             activeTab = tabName;
             document.getElementById('tab-btn-forecast').classList.toggle('active', tabName === 'forecast');
@@ -1076,7 +1051,6 @@
             }, 220);
         });
 
-        // ================= LOAD BASERUN & ORCHESTRATION =================
         async function loadBaseruns() {
             try {
                 const response = await fetch(`${BASE_API_URL}/api/baseruns`);
@@ -1099,7 +1073,6 @@
 
                 loadSynchronizedPeriod(allBaseruns[0].filename, 0);
 
-                // Sinkronkan label dropdown dengan title_range asli dari API di latar belakang
                 allBaseruns.slice(1, 12).forEach(file => {
                     fetchForecastCached(file.filename)
                         .then(d => {
@@ -1120,7 +1093,6 @@
             const reqId = ++activeRequestId;
 
             try {
-                // 1. Muat data Prakiraan untuk periode yang dipilih
                 const fcData = await fetchForecastCached(selectedFilename);
                 if (reqId !== activeRequestId) return;
 
@@ -1130,7 +1102,6 @@
                 }
                 renderForecastView(fcData);
 
-                // 2. Cari apakah periode Prakiraan ini sudah punya data Validasi yang waktunya sama persis
                 const targetRange = parseTimeRange(fcData.title_range);
                 const matchedVal = await findMatchingValidationForForecast(targetRange, selectedIndex);
                 if (reqId !== activeRequestId) return;
@@ -1139,7 +1110,6 @@
                     rawValidationData = matchedVal.data;
                     renderValidationView(matchedVal.data, fcData.title_range);
 
-                    // Muat peta RMSE Spasial dari file yang waktunya sama tersebut
                     const spData = await fetchSpatialCached(matchedVal.filename);
                     if (reqId !== activeRequestId) return;
 
@@ -1151,7 +1121,6 @@
                         renderEmptySpatialState();
                     }
                 } else {
-                    // Belum/tidak ada data validasi untuk periode ini -> tampilkan grafik kosong + pesan di tengah
                     rawValidationData = null;
                     rawSpatialData = null;
                     renderEmptyValidationState(
@@ -1166,7 +1135,6 @@
             }
         }
 
-        // ================= 1. RENDER PRAKIRAAN OPERASIONAL =================
         function checkIsForecastOutdated(titleRange) {
             const parsed = parseTimeRange(titleRange);
             if (!parsed) return false;
@@ -1398,7 +1366,6 @@
             }
         }
 
-        // ================= 2. RENDER VALIDASI TIME-SERIES (ATAU GRAFIK KOSONG JIKA BELUM ADA) =================
         function renderEmptyValidationState(rangeText, hourLabels, reasonText) {
             document.getElementById('validation-range').innerText = rangeText || '';
             document.getElementById('validation-narrative-box').style.borderLeftColor = '#64748b';
@@ -1421,7 +1388,6 @@
                 font: { family: 'JetBrains Mono', size: isMobile ? 10 : 11 }
             };
 
-            // Gambar kerangka grafik kosong dengan sumbu jam yang sama persis dengan prediksi
             if (validationChartObj) {
                 validationChartObj.destroy();
                 validationChartObj = null;
@@ -1476,7 +1442,6 @@
                 return;
             }
 
-            // 1. Penyaringan Titik Per Jam
             const observasiTersaringMs = new Array(data.observasi.length).fill(null);
             data.anotasi_blok.forEach((blok, index) => {
                 const startIndex = index * 3;
@@ -1501,7 +1466,6 @@
             const obsConverted = observasiTersaringMs.map(v => conv(v));
             const validObsConv = obsConverted.filter(n => n !== null && !isNaN(n));
 
-            // Jika seluruh jam dalam periode tersebut kosong / tidak lolos syarat radar, tampilkan grafik kosong dengan pesan di tengah
             if (validObsConv.length === 0) {
                 renderEmptyValidationState(
                     displayRange,
@@ -1518,7 +1482,6 @@
             let yMaxGlobal = Math.max(maxPred, maxObs) + (0.9 * factor);
             if (!isFinite(yMaxGlobal) || isNaN(yMaxGlobal)) yMaxGlobal = 3.0 * factor;
 
-            // 2. Anotasi Blok 3 Jam
             const dinamicAnnotations = {};
             data.anotasi_blok.forEach((blok, index) => {
                 const startIndex = index * 3;
@@ -1591,7 +1554,6 @@
                 };
             });
 
-            // 3. Kesimpulan Narasi Validasi
             const validObsDirs = [];
             let peakObsSpeed = -1;
             let peakObsTime = '-';
@@ -1631,7 +1593,6 @@
                 font: { family: 'JetBrains Mono', size: isMobile ? 10 : 11 }
             };
 
-            // Buat ulang chart jika sebelumnya dalam mode empty kerangka (0 dataset)
             if (validationChartObj && validationChartObj.data.datasets.length === 2) {
                 validationChartObj.data.labels = data.waktu;
                 validationChartObj.data.datasets[0].data = predConverted;
@@ -1705,7 +1666,6 @@
             }
         }
 
-        // ================= 3. PETA VALIDASI SPASIAL RMSE =================
         function initMaps() {
             mapSpeed = L.map('map-rmse-speed', {
                 zoomControl: true, dragging: true, scrollWheelZoom: false, attributionControl: false
@@ -1807,11 +1767,9 @@
             }
         }
 
-        // INIT
         initMaps();
         loadBaseruns();
 
-        // PWA Service Worker Registration
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('sw.js')

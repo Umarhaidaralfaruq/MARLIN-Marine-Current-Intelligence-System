@@ -1,9 +1,9 @@
-const CACHE_NAME = 'marlin-pwa-v4'; // Ubah angka versi ini
+const CACHE_NAME = 'marlin-pwa-v5'; // Ubah angka versi ini
 const urlsToCache = [
   './',
   './index.html',
   './forecaster.html',
-  './logo_bmkg2.png',
+  './logo_marlin.png',
   './radar-logo.jpg'
 ];
 

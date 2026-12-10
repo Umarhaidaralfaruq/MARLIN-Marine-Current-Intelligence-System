@@ -8,10 +8,10 @@
     <!-- PWA Meta Tags -->
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0f172a">
-    <link rel="apple-touch-icon" href="logo_bmkg2.png">
+    <link rel="apple-touch-icon" href="logo_marlin.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="icon" href="logo_bmkg2.png" type="image/png">
+    <link rel="icon" href="logo_marlin.png" type="image/png">
 
     <!-- Google Fonts: Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -149,7 +149,6 @@
             padding: 8px 14px; border-radius: var(--radius-pill);
             color: #94a3b8; font-size: 0.72rem; font-weight: 700;
             text-decoration: none; letter-spacing: 0.5px;
-            /* Transparan saat tidak disorot kursor */
             opacity: 0.15;
             transition: all 0.3s ease;
         }
@@ -222,7 +221,6 @@
             position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
             z-index: 1000; width: 92vw; max-width: 620px;
             display: flex; flex-direction: column; gap: 6px;
-            /* Kembali transparan saat kursor tidak diarahkan ke panel */
             opacity: 0.25;
             transition: opacity 0.4s ease-in-out;
             pointer-events: auto;
@@ -436,12 +434,10 @@
 
             .chart-panel { width: calc(100vw - 20px); right: 10px; top: 56px; }
 
-            /* Legenda di kiri atas di bawah header pada HP */
             .ui-right-bottom { bottom: auto; top: 54px; left: 10px; right: auto; }
             .legend-card { width: 145px; padding: 6px 9px; opacity: 0.85; }
             .legend-title { font-size: 0.6rem; }
 
-            /* Di layar sentuh (HP), panel bawah tetap terbaca namun sedikit transparan */
             .bottom-wrapper { width: 94vw; bottom: 10px; opacity: 0.92; }
             .dock-container { padding: 8px; gap: 6px; }
 
@@ -459,7 +455,6 @@
             .speed-knot { font-size: 0.63rem; }
             .dir-pill { font-size: 0.64rem; padding: 1px 6px; }
 
-            /* Fix tombol navigasi waktu agar tidak pernah keluar panel di HP */
             .btn-label-desktop { display: none; }
             .time-nav-panel { gap: 4px; }
             .nav-group { gap: 4px; }
@@ -473,7 +468,6 @@
             .time-display-box svg { width: 11px; height: 11px; }
         }
 
-        /* Layar HP ekstra sempit (<= 360px) */
         @media (max-width: 360px) {
             .time-display-box svg { display: none; }
             .icon-btn { width: 28px; height: 28px; }
@@ -494,7 +488,7 @@
     <!-- HEADER KIRI ATAS -->
     <div class="ui-top-left">
         <div class="glass-panel header-card" title="MARLIN - Marine Current Intelligence System">
-            <img src="logo_bmkg2.png" alt="Logo BMKG">
+            <img src="logo_marlin.png" alt="Logo MARLIN">
             <div class="brand-text">
                 <div class="brand-title-row">
                     <h1>MARLIN</h1>
@@ -560,7 +554,7 @@
         </button>
 
         <div class="glass-panel dock-container">
-            <!-- DUA KARTU PELABUHAN (DEFAULT COLLAPSED DI HP, TERBUKA DI DESKTOP) -->
+            <!-- DUA KARTU PELABUHAN -->
             <div class="dashboard-panel collapsed" id="dashboard-panel">
                 <!-- KETAPANG -->
                 <div class="port-card">
@@ -676,7 +670,6 @@
     <script>
         const BASE_API_URL = 'https://marlin-marine-current-intelligence.vercel.app';
 
-        // Inisiasi Peta
         const initialZoom = window.innerWidth <= 992 ? 12 : 13;
         const map = L.map('map', { zoomControl: false }).setView([-8.200, 114.420], initialZoom);
 
@@ -685,7 +678,6 @@
         }).addTo(map);
         document.querySelector('.leaflet-tile-pane').style.filter = 'brightness(0.75) contrast(1.1)';
 
-        // Helper Status & Konversi
         function getStatus(speed) {
             if (speed >= 2.5) return { text: "AWAS", color: "#dc2626" };
             if (speed >= 2.0) return { text: "WASPADA", color: "#f97316" };
@@ -750,7 +742,6 @@
             }
         }
 
-        // State Waktu & Animasi
         let waktuAsliServer = "";
         let waktuAktifPeta = "";
         let waktuList = [];
@@ -766,7 +757,6 @@
             return `${parseInt(d, 10)} ${bulan[parseInt(m, 10) - 1]} ${y} • ${parts[1]} WIB`;
         }
 
-        // ================= PENGECEKAN STATUS UPDATE DATA =================
         function cekDataUpdateIndex() {
             const badge = document.getElementById('outdated-badge');
             if (!badge) return;
@@ -817,7 +807,6 @@
             }
         }
 
-        // ================= KONTROL TOMBOL & SLIDER WAKTU =================
         function updateNavButtons() {
             if (waktuList.length === 0 || !waktuAktifPeta) return;
 
@@ -903,7 +892,6 @@
             }
         }
 
-        // ================= FETCH DATA PETA & PELABUHAN =================
         function fetchSummaryData(timeStr = null) {
             const param = timeStr ? `&time_str=${encodeURIComponent(timeStr)}` : '';
             fetch(`${BASE_API_URL}/api/summary?pelabuhan=ketapang${param}`)
@@ -959,7 +947,6 @@
             });
         }
 
-        // ================= INISIALISASI DATA AWAL =================
         fetch(`${BASE_API_URL}/api/available-times`)
             .then(res => res.json())
             .then(data => {
@@ -991,7 +978,6 @@
 
         cekStatusUpdateServer();
 
-        // ================= SENSOR KURSOR VELOCITY =================
         document.addEventListener('mousemove', function(e) {
             const tooltip = document.querySelector('.leaflet-control-velocity');
             if (tooltip) {
@@ -1006,7 +992,6 @@
             }
         });
 
-        // ================= GRAFIK KLIK PETA =================
         let currentChart = null;
 
         map.on('click', function(e) {
@@ -1069,7 +1054,6 @@
             document.getElementById('chart-panel').style.display = 'none';
         }
 
-        // ================= TOGGLE PANEL MOBILE =================
         function toggleDashboard() {
             const panel = document.getElementById('dashboard-panel');
             const btn = document.getElementById('toggle-panel-btn');
@@ -1091,7 +1075,6 @@
             }
         }
 
-        // PWA Service Worker
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('sw.js')
