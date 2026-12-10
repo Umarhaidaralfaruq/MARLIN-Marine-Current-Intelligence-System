@@ -2,712 +2,1356 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>MARLIN - Marine Current Intelligence System</title>
-	<!-- PWA Meta Tags -->
-	<link rel="manifest" href="manifest.json">
-	<meta name="theme-color" content="#0f172a">
-	<link rel="apple-touch-icon" href="logo_bmkg2.png">
-	<meta name="apple-mobile-web-app-capable" content="yes">
-	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MARLIN - Forecaster Mode</title>
+
+    <!-- PWA Meta Tags -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="apple-touch-icon" href="logo_bmkg2.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="icon" href="logo_bmkg2.png" type="image/png">
-    
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+
     <!-- Pustaka Grafik -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-annotation/2.2.1/chartjs-plugin-annotation.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
-    
+
     <!-- Pustaka Peta -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
-    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-    
+
     <style>
-        body, html { 
-            margin: 0; padding: 0; min-height: 100vh; 
-            font-family: 'Segoe UI', Tahoma, sans-serif; 
-            background-color: #020617; 
-            background-image: radial-gradient(circle at top right, #0f172a, #020617);
-            color: #e2e8f0;
+        :root {
+            --bg-base: #060b14;
+            --bg-glass: linear-gradient(135deg, rgba(15, 23, 42, 0.72) 0%, rgba(7, 12, 24, 0.84) 100%);
+            --bg-card-inner: rgba(30, 41, 59, 0.38);
+            --border-glass: rgba(148, 163, 184, 0.16);
+            --border-highlight: rgba(56, 189, 248, 0.45);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-cyan: #38bdf8;
+            --radius-lg: 14px;
+            --radius-md: 10px;
+            --radius-pill: 999px;
+        }
+
+        * { box-sizing: border-box; }
+
+        body, html {
+            margin: 0; padding: 0; min-height: 100vh;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background-color: var(--bg-base);
+            background-image:
+                radial-gradient(circle at 85% 0%, rgba(14, 165, 233, 0.08), transparent 45%),
+                radial-gradient(circle at 10% 90%, rgba(30, 58, 138, 0.12), transparent 50%);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .mono-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
         }
 
         .glass-panel {
-            background: linear-gradient(135deg, rgba(15,23,42,0.7) 0%, rgba(2,6,23,0.8) 100%);
-            border: 1px solid rgba(148,163,184,0.2);
-            border-radius: 12px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-            backdrop-filter: blur(12px);
-            padding: 20px;
+            background: var(--bg-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            padding: 16px 18px;
             display: flex; flex-direction: column;
             position: relative;
         }
 
+        /* ================= STICKY COMPACT NAVBAR ================= */
         .navbar {
-            display: flex; justify-content: space-between; align-items: center;
-            padding: 12px 30px; border-bottom: 1px solid rgba(148,163,184,0.1);
-            background: rgba(15,23,42,0.8); backdrop-filter: blur(10px);
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+            padding: 10px 24px;
+            border-bottom: 1px solid var(--border-glass);
+            background: rgba(9, 14, 26, 0.85);
+            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
             position: sticky; top: 0; z-index: 1000;
         }
-        .nav-left { display: flex; align-items: center; gap: 15px; }
-        .nav-left img { height: 40px; }
-        .nav-left h1 { margin: 0; font-size: 1.3em; letter-spacing: 1px; color: #f8fafc; }
-        .nav-left span { color: #38bdf8; font-size: 0.8em; border: 1px solid #38bdf8; padding: 2px 8px; border-radius: 12px; }
-        
-        .nav-right { display: flex; align-items: center; gap: 15px; }
-        
-        .baserun-select {
-            background: rgba(15,23,42,0.9); color: #38bdf8;
-            border: 1px solid rgba(56, 189, 248, 0.5); border-radius: 6px;
-            padding: 8px 12px; font-weight: bold; font-size: 0.9em; cursor: pointer;
-            outline: none; box-shadow: 0 0 10px rgba(56, 189, 248, 0.1);
+
+        .nav-left { display: flex; align-items: center; gap: 10px; }
+        .nav-left img { height: 30px; width: auto; }
+        .brand-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .nav-left h1 { margin: 0; font-size: 1.05rem; font-weight: 700; letter-spacing: 0.8px; color: var(--text-primary); }
+        .mode-pill {
+            color: var(--accent-cyan); font-size: 0.68rem; font-weight: 600;
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            padding: 2px 9px; border-radius: var(--radius-pill);
+            letter-spacing: 0.3px;
         }
+
+        .nav-right { display: flex; align-items: center; gap: 10px; }
+
+        .select-wrapper {
+            position: relative; display: inline-flex; align-items: center;
+        }
+        .baserun-select {
+            appearance: none; -webkit-appearance: none;
+            background: rgba(15, 23, 42, 0.9); color: var(--accent-cyan);
+            border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 8px;
+            padding: 7px 30px 7px 11px; font-weight: 600; font-size: 0.76rem;
+            font-family: 'JetBrains Mono', monospace;
+            cursor: pointer; outline: none; transition: all 0.2s ease;
+        }
+        .baserun-select:hover { border-color: var(--accent-cyan); }
         .baserun-select option { background: #0f172a; color: white; }
+        .select-chevron {
+            position: absolute; right: 9px; pointer-events: none;
+            color: var(--accent-cyan); width: 14px; height: 14px;
+        }
 
         .back-btn {
-            background: transparent; border: 1px solid #475569; border-radius: 6px;
-            padding: 8px 16px; color: #cbd5e1; text-decoration: none; font-weight: bold;
-            transition: 0.3s; font-size: 0.9em;
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 8px;
+            padding: 7px 13px; color: #e2e8f0; text-decoration: none;
+            font-weight: 600; font-size: 0.76rem; transition: all 0.2s ease;
+            white-space: nowrap;
         }
-        .back-btn:hover { background: #1e293b; color: white; border-color: #94a3b8; }
-
-        .container {
-            display: grid;
-            grid-template-columns: 1fr 1fr; 
-            gap: 20px; padding: 20px 30px;
+        .back-btn:hover {
+            background: rgba(56, 189, 248, 0.14);
+            border-color: var(--border-highlight); color: #ffffff;
         }
-        
-        /* CLASS BARU BUAT BIKIN GRAFIK MELEBAR */
-        .full-width-panel { grid-column: span 2; }
+        .back-btn svg { width: 14px; height: 14px; }
 
-        h2 { margin-top: 0; font-size: 1.05em; color: #f8fafc; border-bottom: 1px solid rgba(148,163,184,0.2); padding-bottom: 10px; margin-bottom: 15px; }
-        
-        .map-container { flex-grow: 1; border-radius: 8px; overflow: hidden; position: relative; border: 1px solid rgba(148,163,184,0.2); }
-        
+        /* ================= WORKSPACE TOOLBAR (TABS + CONTROLS) ================= */
+        .workspace {
+            max-width: 1400px; margin: 0 auto;
+            padding: 16px 24px 24px;
+            display: flex; flex-direction: column; gap: 14px;
+        }
+
+        .toolbar {
+            display: flex; justify-content: space-between; align-items: center;
+            gap: 12px; flex-wrap: wrap;
+        }
+
+        .tab-switcher {
+            display: inline-flex; align-items: center; gap: 4px;
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid var(--border-glass);
+            padding: 4px; border-radius: 11px;
+        }
+
+        .tab-btn {
+            background: transparent; border: none; color: var(--text-secondary);
+            padding: 7px 14px; border-radius: 8px;
+            font-family: inherit; font-size: 0.78rem; font-weight: 600;
+            display: inline-flex; align-items: center; gap: 7px;
+            cursor: pointer; transition: all 0.2s ease;
+        }
+        .tab-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+        .tab-btn:hover { color: var(--text-primary); }
+        .tab-btn.active {
+            background: rgba(56, 189, 248, 0.16);
+            color: var(--accent-cyan);
+            box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+        }
+
+        .mini-rmse-pill {
+            font-size: 0.65rem; padding: 1px 7px; border-radius: var(--radius-pill);
+            background: rgba(255, 255, 255, 0.07); color: #cbd5e1;
+            font-weight: 600;
+        }
+
+        .control-group {
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        }
+
+        .segmented-unit {
+            display: inline-flex; background: rgba(15, 23, 42, 0.75);
+            border: 1px solid var(--border-glass);
+            padding: 3px; border-radius: 9px;
+        }
+        .unit-btn {
+            background: transparent; border: none; color: var(--text-secondary);
+            padding: 4px 10px; border-radius: 6px;
+            font-size: 0.72rem; font-weight: 700; cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .unit-btn.active {
+            background: var(--accent-cyan); color: #020617;
+        }
+
+        .action-chip {
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid var(--border-glass);
+            color: #cbd5e1; border-radius: 9px;
+            padding: 6px 11px; font-size: 0.73rem; font-weight: 600;
+            font-family: inherit;
+            display: inline-flex; align-items: center; gap: 6px;
+            cursor: pointer; transition: all 0.15s ease;
+        }
+        .action-chip svg { width: 14px; height: 14px; color: var(--accent-cyan); }
+        .action-chip:hover {
+            border-color: rgba(56, 189, 248, 0.4); color: #ffffff;
+            background: rgba(30, 41, 59, 0.75);
+        }
+        .action-chip.active {
+            background: rgba(249, 115, 22, 0.15);
+            border-color: rgba(249, 115, 22, 0.45);
+            color: #fdba74;
+        }
+        .action-chip.active svg { color: #fb923c; }
+
+        /* ================= TAB VIEWS ================= */
+        .tab-view { display: none; flex-direction: column; gap: 14px; animation: fadeIn 0.22s ease; }
+        .tab-view.active { display: flex; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ================= KPI SUMMARY CARDS ================= */
+        .kpi-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+        }
+        .kpi-card {
+            background: var(--bg-card-inner);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: var(--radius-md);
+            padding: 10px 13px;
+            display: flex; flex-direction: column; gap: 4px;
+        }
+        .kpi-label {
+            font-size: 0.67rem; font-weight: 600; color: var(--text-secondary);
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .kpi-value {
+            font-size: 1.25rem; font-weight: 700; color: var(--text-primary);
+            display: flex; align-items: baseline; gap: 5px; line-height: 1.1;
+        }
+        .kpi-sub { font-size: 0.72rem; font-weight: 500; color: var(--text-secondary); font-family: 'Inter', sans-serif; }
+
+        .risk-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            width: fit-content; padding: 3px 10px; border-radius: var(--radius-pill);
+            font-size: 0.74rem; font-weight: 700; letter-spacing: 0.4px;
+        }
+        .risk-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+        /* ================= PANEL HEADER & NARRATIVE ================= */
+        .panel-header {
+            display: flex; justify-content: space-between; align-items: center;
+            gap: 10px; flex-wrap: wrap;
+            padding-bottom: 10px; margin-bottom: 10px;
+            border-bottom: 1px solid var(--border-glass);
+        }
+        .panel-title-wrap {
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        }
+        .panel-title-wrap svg { width: 17px; height: 17px; color: var(--accent-cyan); flex-shrink: 0; }
+        .panel-title {
+            margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text-primary);
+        }
+        .range-subtitle {
+            font-size: 0.75rem; color: var(--text-secondary); font-weight: 500;
+        }
+
+        .outdated-badge {
+            display: none; align-items: center; gap: 5px;
+            font-size: 0.65rem; font-weight: 700; letter-spacing: 0.3px;
+            padding: 3px 9px; border-radius: var(--radius-pill);
+            background: rgba(239, 68, 68, 0.16);
+            color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45);
+        }
+
+        .narrative-box {
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(56, 189, 248, 0.16);
+            border-left: 3px solid var(--accent-cyan);
+            border-radius: 8px; padding: 9px 12px; margin-bottom: 12px;
+        }
+        .narrative-text {
+            margin: 0; font-size: 0.82rem; color: #cbd5e1; line-height: 1.45;
+        }
+        .narrative-text b { color: #ffffff; }
+
+        .copy-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #cbd5e1; border-radius: 7px;
+            padding: 5px 9px; font-size: 0.7rem; font-weight: 600;
+            display: inline-flex; align-items: center; gap: 5px;
+            cursor: pointer; white-space: nowrap; transition: all 0.15s ease;
+            flex-shrink: 0;
+        }
+        .copy-btn:hover { background: rgba(56, 189, 248, 0.18); color: #fff; border-color: var(--border-highlight); }
+        .copy-btn svg { width: 13px; height: 13px; }
+
+        /* ================= CHART CONTAINERS ================= */
+        .chart-stage {
+            position: relative; width: 100%; height: 340px;
+        }
+        .chart-stage-compact {
+            position: relative; width: 100%; height: 290px;
+        }
+
+        .empty-overlay {
+            display: none; position: absolute; inset: 0;
+            background: rgba(9, 14, 26, 0.86); backdrop-filter: blur(4px);
+            z-index: 10; flex-direction: column; justify-content: center; align-items: center;
+            border-radius: var(--radius-md); gap: 8px;
+            color: #f87171; font-weight: 600; font-size: 0.9rem;
+        }
+        .empty-overlay svg { width: 28px; height: 28px; }
+
+        /* ================= VALIDATION SPATIAL GRID ================= */
+        .spatial-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+        }
+        .map-stage {
+            height: 340px; border-radius: var(--radius-md);
+            overflow: hidden; position: relative;
+            border: 1px solid var(--border-glass);
+        }
+
         .rmse-overlay {
-            position: absolute; top: 15px; right: 15px; z-index: 1000;
-            background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148,163,184,0.3);
-            backdrop-filter: blur(5px); border-radius: 8px; padding: 10px 15px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.5); text-align: center; pointer-events: none;
+            position: absolute; top: 10px; right: 10px; z-index: 500;
+            background: rgba(9, 14, 26, 0.88);
+            border: 1px solid var(--border-glass);
+            backdrop-filter: blur(8px); border-radius: 10px;
+            padding: 8px 12px; text-align: right; pointer-events: none;
         }
-        .rmse-overlay .title { font-size: 0.75em; color: #94a3b8; font-weight: bold; margin-bottom: 4px; text-transform: uppercase;}
-        .rmse-overlay .value { font-size: 1.8em; font-weight: bold; color: #f8fafc; line-height: 1; }
-        .rmse-overlay .unit { font-size: 0.4em; font-weight: normal; color: #94a3b8; }
-        .rmse-overlay .badge { margin-top: 5px; padding: 2px 8px; font-size: 0.7em; font-weight: bold; border-radius: 4px; display: inline-block; }
-        
-        .badge-good { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
-        .badge-warn { background: rgba(234, 179, 8, 0.2); color: #facc15; border: 1px solid rgba(234,179,8,0.3); }
+        .rmse-overlay .title {
+            font-size: 0.62rem; color: var(--text-secondary);
+            font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px;
+        }
+        .rmse-overlay .value {
+            font-size: 1.35rem; font-weight: 700; color: var(--text-primary);
+            line-height: 1.15; margin-top: 2px;
+        }
+        .rmse-overlay .unit { font-size: 0.68rem; font-weight: 500; color: var(--text-secondary); }
+        .rmse-overlay .badge {
+            margin-top: 4px; padding: 2px 7px; font-size: 0.63rem;
+            font-weight: 700; border-radius: var(--radius-pill); display: inline-block;
+        }
 
-        /* LEGENDA PETA RMSE */
+        .badge-good { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
+        .badge-warn { background: rgba(234, 179, 8, 0.18); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.35); }
+        .badge-bad  { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+
         .map-legend {
-            position: absolute; bottom: 15px; left: 15px; z-index: 1000;
-            background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148,163,184,0.3);
-            backdrop-filter: blur(5px); border-radius: 8px; padding: 10px 15px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.5); width: 160px; pointer-events: none;
+            position: absolute; bottom: 10px; left: 10px; z-index: 500;
+            background: rgba(9, 14, 26, 0.88);
+            border: 1px solid var(--border-glass);
+            backdrop-filter: blur(8px); border-radius: 9px;
+            padding: 7px 11px; width: 155px; pointer-events: none;
         }
-        .map-legend .legend-title { font-size: 0.7em; color: #cbd5e1; font-weight: bold; margin-bottom: 6px; text-align: center; text-transform: uppercase;}
-        .map-legend .legend-gradient { height: 8px; border-radius: 4px; width: 100%; box-shadow: inset 0 1px 3px rgba(0,0,0,0.5); }
-        .map-legend .speed-grad { background: linear-gradient(to right, #38bdf8, #4ade80, #facc15, #ef4444); } 
-        .map-legend .dir-grad { background: linear-gradient(to right, #4ade80, #facc15, #ef4444); } 
-        .map-legend .legend-labels { display: flex; justify-content: space-between; font-size: 0.65em; color: #94a3b8; margin-top: 5px; font-weight: bold; }
+        .map-legend .legend-title {
+            font-size: 0.62rem; color: #cbd5e1; font-weight: 600;
+            margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.3px;
+        }
+        .map-legend .legend-gradient { height: 6px; border-radius: var(--radius-pill); width: 100%; }
+        .map-legend .speed-grad { background: linear-gradient(to right, #38bdf8, #4ade80, #facc15, #ef4444); }
+        .map-legend .dir-grad { background: linear-gradient(to right, #4ade80, #facc15, #ef4444); }
+        .map-legend .legend-labels {
+            display: flex; justify-content: space-between;
+            font-size: 0.62rem; color: var(--text-secondary); margin-top: 4px; font-weight: 600;
+        }
 
-        /* ================= UI/UX RESPONSIVE (FORECASTER) ================= */
+        /* ================= RESPONSIVE MOBILE & TABLET ================= */
         @media (max-width: 992px) {
-            /* Ubah Grid 2 kolom jadi 1 kolom (atas-bawah) */
-            .container { grid-template-columns: 1fr; padding: 15px; gap: 15px; }
-            .full-width-panel { grid-column: 1; } /* Reset bentangan penuh */
-            
-            /* Timpa tinggi fix (420px/450px) agar panel bisa memanjang/memendek sesuai isi teks di HP */
-            .glass-panel { height: auto !important; min-height: 450px; padding: 15px; }
-            
-            /* Navbar jadi bersusun atas-bawah */
-            .navbar { flex-direction: column; align-items: flex-start; padding: 15px; gap: 15px; }
-            .nav-right { width: 100%; justify-content: space-between; gap: 10px; }
-            .baserun-select { flex-grow: 1; padding: 8px; font-size: 0.8em;}
-            .back-btn { font-size: 0.8em; text-align: center; white-space: nowrap;}
-            
-            /* Sesuaikan ukuran font judul dan ringkasan */
-            h2 { font-size: 0.9em; }
-            #forecast-summary, #validation-summary { font-size: 0.8em; line-height: 1.4; }
-            
-            /* Sesuaikan ukuran *overlay* RMSE dan Legenda di Peta Spasial */
-            .rmse-overlay { top: 10px; right: 10px; padding: 6px 10px; }
-            .rmse-overlay .title { font-size: 0.65em; }
-            .rmse-overlay .value { font-size: 1.4em; }
-            
-            .map-legend { bottom: 10px; left: 10px; width: 140px; padding: 8px; }
-            .map-legend .legend-title { font-size: 0.6em; }
-        }
+            .navbar { padding: 10px 14px; flex-wrap: wrap; }
+            .nav-right { width: 100%; justify-content: space-between; }
+            .select-wrapper { flex: 1; }
+            .baserun-select { width: 100%; font-size: 0.72rem; }
 
+            .workspace { padding: 12px 14px 20px; }
+            .toolbar { flex-direction: column; align-items: stretch; }
+            .tab-switcher { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+            .tab-btn { justify-content: center; padding: 8px 8px; font-size: 0.73rem; }
+            .mini-rmse-pill { display: none; }
+
+            .control-group { justify-content: space-between; }
+            .kpi-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+            .kpi-value { font-size: 1.08rem; }
+
+            .narrative-box { flex-direction: column; align-items: flex-start; }
+            .copy-btn { align-self: flex-end; }
+
+            .chart-stage { height: 290px; }
+            .spatial-grid { grid-template-columns: 1fr; }
+            .map-stage { height: 290px; }
+        }
     </style>
 </head>
 <body>
 
-    <div class="navbar">
+    <!-- NAVBAR -->
+    <header class="navbar">
         <div class="nav-left">
-            <img src="Logo_BMKG.png" alt="BMKG">
-            <div>
-                <h1>MARLIN <span>Forecaster Mode</span></h1>
+            <img src="Logo_BMKG.png" onerror="this.onerror=null;this.src='logo_bmkg2.png';" alt="BMKG">
+            <div class="brand-group">
+                <h1>MARLIN</h1>
+                <span class="mode-pill">Forecaster Workspace</span>
             </div>
         </div>
         <div class="nav-right">
-            <select class="baserun-select" id="baserun-dropdown"></select>
-            <a href="index.html" class="back-btn">⬅ Kembali ke Radar</a>
+            <div class="select-wrapper">
+                <select class="baserun-select" id="baserun-dropdown" title="Pilih Siklus Baserun Model"></select>
+                <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m6 9 6 6 6-6"/>
+                </svg>
+            </div>
+            <a href="index.html" class="back-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m15 18-6-6 6-6"/>
+                </svg>
+                <span>Peta Utama</span>
+            </a>
         </div>
-    </div>
+    </header>
 
-    <!-- KONTEN UTAMA -->
-    <div class="container">
-        
-        <!-- BARIS 1: GRAFIK PRAKIRAAN -->
-        <div class="glass-panel full-width-panel" style="height: 420px;">
-            <h2 id="forecast-title" style="margin-bottom: 5px;">📈 Prakiraan Operasional</h2>
-            <!-- PARAGRAF NARASI PREDIKSI -->
-            <p id="forecast-summary" style="color: #cbd5e1; font-size: 0.9em; margin-top: 0; margin-bottom: 15px; border-bottom: 1px solid rgba(148,163,184,0.2); padding-bottom: 10px;">
-                Memuat kesimpulan data...
-            </p>
-            <div style="position: relative; flex-grow: 1; width: 100%;">
-                <div id="no-data-forecast" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.85); backdrop-filter: blur(3px); z-index: 10; flex-direction: column; justify-content: center; align-items: center; border-radius: 8px;">
-                    <span style="font-size: 2.5em;">⚠️</span><span style="color: #f87171; font-weight: bold; margin-top: 10px; font-size: 1.1em;">Data Prediksi Tidak Tersedia</span>
+    <!-- WORKSPACE -->
+    <main class="workspace">
+
+        <!-- TOOLBAR: TAB SWITCHER & INTERACTIVE CONTROLS -->
+        <div class="toolbar">
+            <div class="tab-switcher">
+                <button id="tab-btn-forecast" class="tab-btn active" onclick="switchTab('forecast')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>
+                    </svg>
+                    <span>Prakiraan Operasional</span>
+                </button>
+                <button id="tab-btn-validation" class="tab-btn" onclick="switchTab('validation')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
+                    </svg>
+                    <span>Evaluasi & Validasi</span>
+                    <span id="tab-rmse-pill" class="mini-rmse-pill mono-num">RMSE: -</span>
+                </button>
+            </div>
+
+            <div class="control-group">
+                <!-- Toggle Satuan m/s vs Knot -->
+                <div class="segmented-unit mono-num" title="Ubah Satuan Kecepatan">
+                    <button id="unit-ms" class="unit-btn active" onclick="setUnit('ms')">m/s</button>
+                    <button id="unit-knot" class="unit-btn" onclick="setUnit('knot')">Knot</button>
                 </div>
-                <canvas id="forecastChart"></canvas>
+
+                <!-- Toggle Garis Ambang Bahaya -->
+                <button id="btn-threshold" class="action-chip" onclick="toggleThresholds()" title="Tampilkan garis batas Siaga, Waspada, dan Awas">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12h18"/><path d="M3 6h18"/><path d="M3 18h18"/>
+                    </svg>
+                    <span>Ambang Bahaya</span>
+                </button>
+
+                <!-- Export CSV -->
+                <button class="action-chip" onclick="downloadForecastCSV()" title="Unduh data tabel CSV">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    <span>CSV</span>
+                </button>
             </div>
         </div>
 
-        <!-- BARIS 2: GRAFIK VALIDASI -->
-        <div class="glass-panel full-width-panel" style="height: 420px;">
-            <h2 id="validation-title" style="margin-bottom: 5px;">✅ Validasi Model vs HF Radar</h2>
-            <!-- PARAGRAF NARASI VALIDASI -->
-            <p id="validation-summary" style="color: #cbd5e1; font-size: 0.9em; margin-top: 0; margin-bottom: 15px; border-bottom: 1px solid rgba(148,163,184,0.2); padding-bottom: 10px;">
-                Memuat kesimpulan data observasi...
-            </p>
-            <div style="position: relative; flex-grow: 1; width: 100%;">
-                <div id="no-data-validation" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.85); backdrop-filter: blur(3px); z-index: 10; flex-direction: column; justify-content: center; align-items: center; border-radius: 8px;">
-                    <span style="font-size: 2.5em;">⚠️</span><span style="color: #f87171; font-weight: bold; margin-top: 10px; font-size: 1.1em;">Data Observasi Tidak Tersedia</span>
-                </div>
-                <canvas id="validationChart"></canvas>
-            </div>
-        </div>
+        <!-- ================= TAB 1: PRAKIRAAN OPERASIONAL ================= -->
+        <section id="view-forecast" class="tab-view active">
 
-        <!-- BARIS 3: PETA RMSE (Biarkan kode di bawahnya tetap seperti aslinya) -->
-        <!-- BARIS 3: PETA RMSE -->
-        <div class="glass-panel" style="height: 450px;">
-            <h2>🎯 Validasi Spasial: RMSE Kecepatan Arus</h2>
-            <div class="map-container">
-                <div id="map-rmse-speed" style="width: 100%; height: 100%;"></div>
-                
-                <!-- Kotak Nilai Kanan Atas -->
-                <div class="rmse-overlay">
-                    <div class="title">Rata-Rata Spasial</div>
-                    <div class="value"><span id="rmse-speed-val">-</span> <span class="unit">m/s</span></div>
-                    <div class="badge badge-good" id="badge-speed">-</div>
+            <!-- KPI METRIC STRIP -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <span class="kpi-label">Puncak Kecepatan</span>
+                    <div class="kpi-value mono-num">
+                        <span id="kpi-peak-speed">-</span>
+                        <span class="kpi-sub" id="kpi-peak-unit">m/s</span>
+                    </div>
                 </div>
-
-                <!-- LEGENDA KIRI BAWAH -->
-                <div class="map-legend">
-                    <div class="legend-title">Batas Error (m/s)</div>
-                    <div class="legend-gradient speed-grad"></div>
-                    <div class="legend-labels"><span>0</span><span>0.2</span><span>0.4+</span></div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Jam Puncak</span>
+                    <div class="kpi-value mono-num">
+                        <span id="kpi-peak-time">-</span>
+                        <span class="kpi-sub">WIB</span>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Arah Dominan</span>
+                    <div class="kpi-value">
+                        <span id="kpi-dom-dir">-</span>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Status Operasional Maks</span>
+                    <div id="kpi-risk-badge" class="risk-pill" style="background: rgba(34,197,94,0.16); color: #4ade80;">
+                        <span class="risk-dot"></span>
+                        <span id="kpi-risk-text">-</span>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="glass-panel" style="height: 450px;">
-            <h2>🧭 Validasi Spasial: RMSE Arah Arus</h2>
-            <div class="map-container">
-                <div id="map-rmse-dir" style="width: 100%; height: 100%;"></div>
-                
-                <!-- Kotak Nilai Kanan Atas -->
-                <div class="rmse-overlay">
-                    <div class="title">Rata-Rata Spasial</div>
-                    <div class="value"><span id="rmse-dir-val">-</span> <span class="unit">Derajat</span></div>
-                    <div class="badge badge-warn" id="badge-dir">-</div>
+            <!-- PANEL GRAFIK PRAKIRAAN 12 JAM -->
+            <div class="glass-panel">
+                <div class="panel-header">
+                    <div class="panel-title-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                        </svg>
+                        <h2 class="panel-title">Prakiraan Arus 12 Jam</h2>
+                        <span id="forecast-range" class="range-subtitle mono-num"></span>
+                    </div>
+                    <div id="outdated-forecast-badge" class="outdated-badge">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>
+                        </svg>
+                        <span>DATA TIDAK UPDATE</span>
+                    </div>
                 </div>
 
-                <!-- LEGENDA KIRI BAWAH -->
-                <div class="map-legend">
-                    <div class="legend-title">Batas Error (Derajat)</div>
-                    <div class="legend-gradient dir-grad"></div>
-                    <div class="legend-labels"><span>0</span><span>22.5</span><span>45+</span></div>
+                <!-- NARASI + TOMBOL COPY BULETIN -->
+                <div class="narrative-box">
+                    <p id="forecast-summary" class="narrative-text">Memuat kesimpulan data prakiraan...</p>
+                    <button class="copy-btn" onclick="copyNarrative()" id="btn-copy-narrative" title="Salin teks narasi untuk laporan/WhatsApp">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                        </svg>
+                        <span id="copy-btn-label">Salin Buletin</span>
+                    </button>
+                </div>
+
+                <!-- KANVAS GRAFIK -->
+                <div class="chart-stage">
+                    <div id="no-data-forecast" class="empty-overlay">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                        </svg>
+                        <span>Data Prediksi Tidak Tersedia</span>
+                    </div>
+                    <canvas id="forecastChart"></canvas>
                 </div>
             </div>
-        </div>
+        </section>
 
-    </div>
+        <!-- ================= TAB 2: EVALUASI & VALIDASI (TERSEMBUNYI DEFAULT) ================= -->
+        <section id="view-validation" class="tab-view">
+
+            <!-- GRAFIK TIME SERIES VALIDASI MODEL VS HF RADAR -->
+            <div class="glass-panel">
+                <div class="panel-header">
+                    <div class="panel-title-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+                        </svg>
+                        <h2 class="panel-title">Validasi Time-Series: Model vs HF Radar</h2>
+                        <span id="validation-range" class="range-subtitle mono-num"></span>
+                    </div>
+                </div>
+
+                <div class="narrative-box" style="border-left-color: #f43f5e;">
+                    <p id="validation-summary" class="narrative-text">Memuat kesimpulan data observasi...</p>
+                </div>
+
+                <div class="chart-stage-compact">
+                    <div id="no-data-validation" class="empty-overlay">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                        </svg>
+                        <span>Data Observasi HF Radar Tidak Tersedia</span>
+                    </div>
+                    <canvas id="validationChart"></canvas>
+                </div>
+            </div>
+
+            <!-- DUA PETA VALIDASI SPASIAL RMSE -->
+            <div class="spatial-grid">
+                <!-- RMSE KECEPATAN -->
+                <div class="glass-panel">
+                    <div class="panel-header">
+                        <div class="panel-title-wrap">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
+                            </svg>
+                            <h2 class="panel-title">Validasi Spasial: RMSE Kecepatan</h2>
+                        </div>
+                    </div>
+                    <div class="map-stage">
+                        <div id="map-rmse-speed" style="width: 100%; height: 100%;"></div>
+
+                        <div class="rmse-overlay">
+                            <div class="title">Rata-Rata Spasial</div>
+                            <div class="value mono-num">
+                                <span id="rmse-speed-val">-</span>
+                                <span class="unit" id="rmse-speed-unit">m/s</span>
+                            </div>
+                            <div class="badge badge-good" id="badge-speed">-</div>
+                        </div>
+
+                        <div class="map-legend">
+                            <div class="legend-title" id="legend-speed-title">Batas Error (m/s)</div>
+                            <div class="legend-gradient speed-grad"></div>
+                            <div class="legend-labels mono-num" id="legend-speed-labels">
+                                <span>0</span><span>0.2</span><span>0.4+</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RMSE ARAH -->
+                <div class="glass-panel">
+                    <div class="panel-header">
+                        <div class="panel-title-wrap">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+                            </svg>
+                            <h2 class="panel-title">Validasi Spasial: RMSE Arah Arus</h2>
+                        </div>
+                    </div>
+                    <div class="map-stage">
+                        <div id="map-rmse-dir" style="width: 100%; height: 100%;"></div>
+
+                        <div class="rmse-overlay">
+                            <div class="title">Rata-Rata Spasial</div>
+                            <div class="value mono-num">
+                                <span id="rmse-dir-val">-</span>
+                                <span class="unit">Derajat</span>
+                            </div>
+                            <div class="badge badge-warn" id="badge-dir">-</div>
+                        </div>
+
+                        <div class="map-legend">
+                            <div class="legend-title">Batas Error (Derajat)</div>
+                            <div class="legend-gradient dir-grad"></div>
+                            <div class="legend-labels mono-num">
+                                <span>0°</span><span>22.5°</span><span>45°+</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
 
     <script>
-        // PASTIKAN URL INI SESUAI DENGAN CODESPACES LU
         const BASE_API_URL = 'https://marlin-marine-current-intelligence.vercel.app';
-        //const BASE_API_URL = 'https://jubilant-fishstick-p5xxxq9jx9vf7jgx-8000.app.github.dev';
-        
-        // Registrasi plugin label grafik
+
         Chart.register(ChartDataLabels);
+
+        // State Interaktif Frontend
+        let currentUnit = 'ms'; // 'ms' atau 'knot'
+        let showThresholds = false;
+        let activeTab = 'forecast';
+
+        // Cache Data Mentah (Supaya ganti satuan & toggle garis instan tanpa fetch ulang)
+        let rawForecastData = null;
+        let rawValidationData = null;
+        let rawSpatialData = null;
 
         let forecastChartObj = null;
         let validationChartObj = null;
+        let mapSpeed = null;
+        let mapDir = null;
+        let heatLayerSpeed = null;
+        let heatLayerDir = null;
 
+        // Helper Konversi Satuan & Status Risiko
+        function conv(valMs) {
+            if (valMs === null || valMs === undefined || isNaN(valMs)) return null;
+            return currentUnit === 'knot' ? valMs * 1.94384 : valMs;
+        }
+
+        function unitStr() {
+            return currentUnit === 'knot' ? 'kt' : 'm/s';
+        }
+
+        function unitFullStr() {
+            return currentUnit === 'knot' ? 'Knot' : 'm/s';
+        }
+
+        function getRiskStatus(speedMs) {
+            if (speedMs >= 2.5) return { text: 'AWAS', color: '#f87171', bg: 'rgba(239, 68, 68, 0.18)', point: '#ef4444' };
+            if (speedMs >= 2.0) return { text: 'WASPADA', color: '#fb923c', bg: 'rgba(249, 115, 22, 0.18)', point: '#f97316' };
+            if (speedMs >= 1.5) return { text: 'SIAGA', color: '#facc15', bg: 'rgba(234, 179, 8, 0.18)', point: '#eab308' };
+            return { text: 'AMAN', color: '#4ade80', bg: 'rgba(34, 197, 94, 0.16)', point: '#38bdf8' };
+        }
+
+        function shortDirLabel(dir) {
+            if (!dir) return '';
+            const d = dir.toLowerCase().trim();
+            const map = {
+                'utara': '↑ U', 'selatan': '↓ S', 'timur': '→ T', 'barat': '← B',
+                'timur laut': '↗ TL', 'tenggara': '↘ TG', 'barat daya': '↙ BD', 'barat laut': '↖ BL'
+            };
+            return map[d] || dir;
+        }
+
+        // ================= KONTROL TAB & INTERAKSI =================
+        function switchTab(tabName) {
+            activeTab = tabName;
+            document.getElementById('tab-btn-forecast').classList.toggle('active', tabName === 'forecast');
+            document.getElementById('tab-btn-validation').classList.toggle('active', tabName === 'validation');
+
+            document.getElementById('view-forecast').classList.toggle('active', tabName === 'forecast');
+            document.getElementById('view-validation').classList.toggle('active', tabName === 'validation');
+
+            // Penting untuk Leaflet: hitung ulang ukuran kontainer peta saat tab validasi dibuka
+            if (tabName === 'validation') {
+                setTimeout(() => {
+                    if (mapSpeed) mapSpeed.invalidateSize();
+                    if (mapDir) mapDir.invalidateSize();
+                    if (validationChartObj) validationChartObj.resize();
+                }, 60);
+            } else if (forecastChartObj) {
+                setTimeout(() => forecastChartObj.resize(), 60);
+            }
+        }
+
+        function setUnit(unit) {
+            if (currentUnit === unit) return;
+            currentUnit = unit;
+            document.getElementById('unit-ms').classList.toggle('active', unit === 'ms');
+            document.getElementById('unit-knot').classList.toggle('active', unit === 'knot');
+
+            if (rawForecastData) renderForecastView(rawForecastData);
+            if (rawValidationData) renderValidationView(rawValidationData);
+            if (rawSpatialData) renderSpatialMetrics(rawSpatialData);
+        }
+
+        function toggleThresholds() {
+            showThresholds = !showThresholds;
+            document.getElementById('btn-threshold').classList.toggle('active', showThresholds);
+            if (rawForecastData) renderForecastView(rawForecastData);
+        }
+
+        function copyNarrative() {
+            const text = document.getElementById('forecast-summary').innerText;
+            const range = document.getElementById('forecast-range').innerText;
+            if (!text || text === '-') return;
+
+            const payload = `[MARLIN - Prakiraan Arus ${range}]\n${text}`;
+            navigator.clipboard.writeText(payload).then(() => {
+                const lbl = document.getElementById('copy-btn-label');
+                lbl.innerText = 'Tersalin!';
+                setTimeout(() => { lbl.innerText = 'Salin Buletin'; }, 1800);
+            });
+        }
+
+        function downloadForecastCSV() {
+            if (!rawForecastData || !rawForecastData.waktu || rawForecastData.waktu.length === 0) return;
+            const dropdown = document.getElementById('baserun-dropdown');
+            const baseLabel = dropdown.value || 'marlin_forecast';
+
+            let csv = 'Jam_WIB,Kecepatan_ms,Kecepatan_Knot,Arah,Status\n';
+            rawForecastData.waktu.forEach((jam, idx) => {
+                const vMs = rawForecastData.kecepatan[idx];
+                const vKt = (vMs * 1.94384).toFixed(2);
+                const dir = rawForecastData.arah_titik ? rawForecastData.arah_titik[idx] : '-';
+                const st = getRiskStatus(vMs).text;
+                csv += `${jam},${vMs.toFixed(2)},${vKt},${dir},${st}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Prakiraan_${baseLabel.replace(/[^a-zA-Z0-9_-]/g, '_')}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ================= FETCH BASERUN =================
         async function loadBaseruns() {
             try {
-                let response = await fetch(`${BASE_API_URL}/api/baseruns`);
+                const response = await fetch(`${BASE_API_URL}/api/baseruns`);
                 if (!response.ok) return;
-                let jsonRes = await response.json();
-                
-                let fileList = jsonRes.data || []; 
-                let dropdown = document.getElementById('baserun-dropdown');
-                dropdown.innerHTML = ''; 
+                const jsonRes = await response.json();
+
+                const fileList = jsonRes.data || [];
+                const dropdown = document.getElementById('baserun-dropdown');
+                dropdown.innerHTML = '';
 
                 if (fileList.length === 0) return;
 
                 fileList.forEach((file, index) => {
-                    let option = document.createElement('option');
+                    const option = document.createElement('option');
                     option.value = file.filename;
-                    option.text = index === 0 ? file.label + " (Terbaru)" : file.label;
+                    option.text = index === 0 ? `${file.label} (Terbaru)` : file.label;
                     dropdown.appendChild(option);
                 });
 
-                loadForecastData(fileList[0].filename);
-                dropdown.addEventListener('change', function() { loadForecastData(this.value); });
-            } catch (err) { console.error("Gagal meload daftar baserun:", err); }
+                loadAllDataForBaserun(fileList[0].filename);
+                dropdown.addEventListener('change', function() {
+                    loadAllDataForBaserun(this.value);
+                });
+            } catch (err) {
+                console.error("Gagal memuat daftar baserun:", err);
+            }
         }
 
+        function loadAllDataForBaserun(filename) {
+            loadForecastData(filename);
+            loadValidationData(filename);
+            loadSpatialData(filename);
+        }
+
+        // ================= 1. PRAKIRAAN OPERASIONAL =================
         async function loadForecastData(filename) {
             try {
-                loadValidationData(filename); 
-                loadSpatialData(filename);
-
-                let response = await fetch(`${BASE_API_URL}/api/forecast-12h?filename=${filename}`);
+                const response = await fetch(`${BASE_API_URL}/api/forecast-12h?filename=${encodeURIComponent(filename)}`);
                 if (!response.ok) throw new Error("API Forecast gagal");
-                let data = await response.json();
-
-                // ================= PERSIAPAN LABEL JUDUL & BADGE =================
-                let titleEl = document.getElementById('forecast-title');
-                titleEl.style.display = 'flex';
-                titleEl.style.justifyContent = 'space-between';
-                titleEl.style.alignItems = 'center';
-                
-                // Buat elemen badge secara dinamis jika belum ada
-                let badgeId = 'outdated-forecast-badge';
-                let badgeEl = document.getElementById(badgeId);
-                if (!badgeEl) {
-                    badgeEl = document.createElement('span');
-                    badgeEl.id = badgeId;
-                    badgeEl.style.fontSize = '0.7em';
-                    badgeEl.style.padding = '4px 10px';
-                    badgeEl.style.borderRadius = '6px';
-                    badgeEl.style.background = 'rgba(239,68,68,0.2)';
-                    badgeEl.style.color = '#f87171';
-                    badgeEl.style.border = '1px solid rgba(239,68,68,0.5)';
-                    badgeEl.style.fontWeight = 'bold';
-                    badgeEl.style.letterSpacing = '0.5px';
-                    badgeEl.style.display = 'none'; // Sembunyikan default
-                }
-
-                // Tulis ulang teks judul dengan format baru agar aman disisipkan label
-                let titleText = data.title_range ? `📈 Prakiraan Operasional ${data.title_range}` : `📈 Prakiraan Operasional`;
-                titleEl.innerHTML = `<span>${titleText}</span>`;
-                titleEl.appendChild(badgeEl);
-
-                // ================= LOGIKA BARU: CEK BATAS AKHIR GRAFIK =================
-                let dropdown = document.getElementById('baserun-dropdown');
-                let isLatestBaserun = (dropdown.selectedIndex === 0);
-                
-                let isDataMissing = (!data.waktu || data.waktu.length === 0);
-                let isOutdated = false;
-                
-                if (isLatestBaserun && !isDataMissing && data.title_range && data.title_range.includes('-')) {
-                    try {
-                        let endStr = data.title_range.split('-')[1].replace('WIB', '').trim(); 
-                        let parts = endStr.split(' '); 
-                        let day = parseInt(parts[0]);
-                        let monthStr = parts[1].toLowerCase().substring(0,3);
-                        let year = parseInt(parts[2]);
-                        
-                        let timeParts = parts[3].split(':');
-                        let hour = parseInt(timeParts[0]);
-                        let min = parseInt(timeParts[1]);
-
-                        let indonesianMonths = { 
-                            "jan":0, "feb":1, "mar":2, "apr":3, "mei":4, "jun":5, 
-                            "jul":6, "agt":7, "sep":8, "okt":9, "nov":10, "des":11 
-                        };
-                        let month = indonesianMonths[monthStr];
-
-                        let endTimeLimit = new Date(Date.UTC(year, month, day, hour - 7, min, 0));
-                        
-                        // Kurangi 1,5 jam (90 menit) dari waktu batas akhir
-                        let adjustedTimeLimit = new Date(endTimeLimit.getTime() - (90 * 60 * 1000));
-                        let now = new Date();
-
-                        // Jika jam riil melewati batas akhir grafik - 1.5 jam
-                        if (now > adjustedTimeLimit) {
-                            isOutdated = true;
-                        }
-                    } catch (error) {
-                        console.log("Gagal mengekstrak waktu akhir dari title_range:", error);
-                    }
-                }
-
-                // Jika datanya ada TAPI usang
-                if (isLatestBaserun && isOutdated) {
-                    badgeEl.innerHTML = '⚠️ DATA TIDAK UPDATE';
-                    badgeEl.style.display = 'inline-block';
-                } else {
-                    badgeEl.style.display = 'none';
-                }
-
-                // Jika datanya BENAR-BENAR KOSONG (dari API tidak ada array)
-                if (isDataMissing) {
-                    document.getElementById('no-data-forecast').style.display = 'flex';
-                    document.getElementById('forecast-summary').innerText = "-";
-                    if(forecastChartObj !== null) { forecastChartObj.destroy(); forecastChartObj = null; }
-                    return; // Stop render grafik karena datanya kosong
-                } else {
-                    document.getElementById('no-data-forecast').style.display = 'none';
-                }
-                // ========================================================================
-
-                // Grafik tetap di-render jika data ada (sekalipun statusnya isOutdated = true)
-                document.getElementById('forecast-summary').innerHTML = `Kecepatan arus laut diprediksi mencapai puncaknya pada <b>${data.summary.peak_time} WIB</b> dengan kecepatan maksimum <b>${data.summary.peak_speed.toFixed(2)} m/s</b>. Secara umum, pergerakan arus dominan menuju ke arah <b>${data.summary.dom_dir.toUpperCase()}</b>.`;
-
-                let dinamicAnnotations = {};
-                let yMaxGlobal = Math.max(...data.kecepatan) + 1.5; 
-
-                data.anotasi_blok.forEach((blok, index) => {
-                    let startIndex = index * 3;
-                    let endIndex = Math.min(startIndex + 2, data.waktu.length - 1);
-                    let boxMin = startIndex - 0.5;
-                    let boxMax = endIndex + 0.5;
-                    let boxCenter = (startIndex + endIndex) / 2;
-                    let bgColor = (index % 2 === 0) ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0)';
-                    
-                    dinamicAnnotations[`box${index}`] = { 
-                        type: 'box', xMin: boxMin, xMax: boxMax, backgroundColor: bgColor, borderWidth: 0 
-                    };
-                    dinamicAnnotations[`lbl${index}`] = {
-                        type: 'label', xValue: boxCenter, yValue: yMaxGlobal - 0.4, 
-                        content: [`Maks: ${blok.max_v.toFixed(2)} m/s`, `Arah: ${blok.arah}`], 
-                        color: '#f8fafc', textAlign: 'center',
-                        font: [{size: 12, weight: 'bold'}, {size: 11, weight: 'normal'}]
-                    };
-                });
-
-                let dataLabelsConfig = {
-                    display: true, align: 'top', offset: 8, color: '#f8fafc', font: { size: 12, weight: 'normal' },
-                    formatter: function(value, context) {
-                        if (!data.arah_titik) return value.toFixed(2);
-                        let dir = data.arah_titik[context.dataIndex];
-                        let panah = dir === "Utara" ? "↑ U" : "↓ S";
-                        return [value.toFixed(2), panah]; 
-                    }
-                };
-
-                if(forecastChartObj !== null) {
-                    forecastChartObj.data.labels = data.waktu;
-                    forecastChartObj.data.datasets[0].data = data.kecepatan;
-                    forecastChartObj.data.datasets[0].datalabels = dataLabelsConfig;
-                    forecastChartObj.options.scales.y.suggestedMax = yMaxGlobal;
-                    forecastChartObj.options.plugins.annotation.annotations = dinamicAnnotations;
-                    forecastChartObj.update(); 
-                } else {
-                    const ctxForecast = document.getElementById('forecastChart').getContext('2d');
-                    forecastChartObj = new Chart(ctxForecast, {
-                        type: 'line',
-                        data: {
-                            labels: data.waktu,
-                            datasets: [{
-                                label: 'Kecepatan Model (m/s)', data: data.kecepatan,
-                                borderColor: '#38bdf8', backgroundColor: 'rgba(56, 189, 248, 0.1)',
-                                borderWidth: 3, fill: true, tension: 0.4, pointBackgroundColor: '#0ea5e9', pointRadius: 4,
-                                datalabels: dataLabelsConfig
-                            }]
-                        },
-                        options: {
-                            responsive: true, maintainAspectRatio: false, animation: { duration: 800 }, 
-                            layout: { padding: { top: 20 } }, 
-                            plugins: { legend: { display: false }, annotation: { annotations: dinamicAnnotations } },
-                            scales: { x: { ticks: { color: '#94a3b8' }, grid: { display: false }, offset: true }, y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' }, suggestedMin: 0, suggestedMax: yMaxGlobal } }
-                        }
-                    });
-                }
-            } catch (err) { console.error("Gagal meload grafik prakiraan:", err); }
+                rawForecastData = await response.json();
+                renderForecastView(rawForecastData);
+            } catch (err) {
+                console.error("Gagal memuat grafik prakiraan:", err);
+            }
         }
 
-        // FUNGSI 3: LOAD GRAFIK VALIDASI
-        async function loadValidationData(filename) {
+        function checkIsForecastOutdated(titleRange) {
+            if (!titleRange) return false;
             try {
-                let response = await fetch(`${BASE_API_URL}/api/validation-12h?filename=${filename}`);
-                if (!response.ok) throw new Error("API Validation gagal");
-                let data = await response.json();
+                const months = { jan:0, feb:1, mar:2, apr:3, mei:4, jun:5, jul:6, agt:7, sep:8, okt:9, nov:10, des:11 };
+                const dateMatches = [...titleRange.matchAll(/(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})/g)];
+                const timeMatches = [...titleRange.matchAll(/(\d{1,2}):(\d{2})/g)];
 
-                if(data.title_range) document.getElementById('validation-title').innerText = `✅ Validasi Model vs HF Radar ${data.title_range}`;
+                if (dateMatches.length === 0 || timeMatches.length === 0) return false;
 
-                if (!data.waktu || data.waktu.length === 0) {
-                    document.getElementById('no-data-validation').style.display = 'flex';
-                    return;
-                } else {
-                    document.getElementById('no-data-validation').style.display = 'none';
-                }
+                const lastDate = dateMatches[dateMatches.length - 1];
+                const lastTime = timeMatches[timeMatches.length - 1];
 
-                // 1. PENYARINGAN TITIK PER JAM (Penyelamatan Titik)
-                let observasiTersaring = new Array(data.observasi.length).fill(null);
+                const day = parseInt(lastDate[1], 10);
+                const monthKey = lastDate[2].toLowerCase().substring(0, 3);
+                const year = parseInt(lastDate[3], 10);
+                const hour = parseInt(lastTime[1], 10);
+                const min = parseInt(lastTime[2], 10);
+
+                if (months[monthKey] === undefined) return false;
+
+                const endTimeUTC = new Date(Date.UTC(year, months[monthKey], day, hour - 7, min, 0));
+                const adjustedLimit = new Date(endTimeUTC.getTime() - (90 * 60 * 1000));
+                return new Date() > adjustedLimit;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function renderForecastView(data) {
+            const rangeEl = document.getElementById('forecast-range');
+            const badgeEl = document.getElementById('outdated-forecast-badge');
+            const dropdown = document.getElementById('baserun-dropdown');
+            const isLatestBaserun = (dropdown.selectedIndex === 0);
+            const isDataMissing = (!data.waktu || data.waktu.length === 0);
+
+            rangeEl.innerText = data.title_range || '';
+
+            const isOutdated = isLatestBaserun && !isDataMissing && checkIsForecastOutdated(data.title_range);
+            badgeEl.style.display = isOutdated ? 'inline-flex' : 'none';
+
+            if (isDataMissing) {
+                document.getElementById('no-data-forecast').style.display = 'flex';
+                document.getElementById('forecast-summary').innerText = '-';
+                document.getElementById('kpi-peak-speed').innerText = '-';
+                document.getElementById('kpi-peak-time').innerText = '-';
+                document.getElementById('kpi-dom-dir').innerText = '-';
+                document.getElementById('kpi-risk-text').innerText = '-';
+                if (forecastChartObj) { forecastChartObj.destroy(); forecastChartObj = null; }
+                return;
+            }
+            document.getElementById('no-data-forecast').style.display = 'none';
+
+            // Update KPI Cards & Narasi
+            const peakSpeedDisp = conv(data.summary.peak_speed).toFixed(2);
+            const risk = getRiskStatus(data.summary.peak_speed);
+            const domDirUpper = (data.summary.dom_dir || '-').toUpperCase();
+
+            document.getElementById('kpi-peak-speed').innerText = peakSpeedDisp;
+            document.getElementById('kpi-peak-unit').innerText = unitStr();
+            document.getElementById('kpi-peak-time').innerText = data.summary.peak_time || '-';
+            document.getElementById('kpi-dom-dir').innerText = `${shortDirLabel(data.summary.dom_dir)} (${domDirUpper})`;
+
+            const riskBadge = document.getElementById('kpi-risk-badge');
+            riskBadge.style.background = risk.bg;
+            riskBadge.style.color = risk.color;
+            document.getElementById('kpi-risk-text').innerText = risk.text;
+
+            document.getElementById('forecast-summary').innerHTML =
+                `Kecepatan arus laut diprediksi mencapai puncaknya pada <b>${data.summary.peak_time} WIB</b> dengan kecepatan maksimum <b>${peakSpeedDisp} ${unitFullStr()}</b> (Status: <b>${risk.text}</b>). Secara umum, pergerakan arus dominan menuju ke arah <b>${domDirUpper}</b>.`;
+
+            // Konversi Array Data Grafik
+            const convertedSpeeds = data.kecepatan.map(v => conv(v));
+            const pointColors = data.kecepatan.map(v => getRiskStatus(v).point);
+            const factor = currentUnit === 'knot' ? 1.94384 : 1;
+
+            let yMaxGlobal = Math.max(...convertedSpeeds) + (1.35 * factor);
+            if (showThresholds) {
+                yMaxGlobal = Math.max(yMaxGlobal, 2.85 * factor);
+            }
+
+            // Blok Anotasi 3 Jam
+            const dinamicAnnotations = {};
+            if (data.anotasi_blok) {
                 data.anotasi_blok.forEach((blok, index) => {
-                    let startIndex = index * 3;
-                    let endIndex = Math.min(startIndex + 2, data.waktu.length - 1);
-                    
-                    let totalDataTimestep = 0;
-                    if (data.jumlah_data) {
-                        for (let i = startIndex; i <= endIndex; i++) totalDataTimestep += data.jumlah_data[i] || 0;
-                    }
+                    const startIndex = index * 3;
+                    const endIndex = Math.min(startIndex + 2, data.waktu.length - 1);
+                    const boxMin = startIndex - 0.5;
+                    const boxMax = endIndex + 0.5;
+                    const boxCenter = (startIndex + endIndex) / 2;
+                    const bgColor = (index % 2 === 0) ? 'rgba(255, 255, 255, 0.035)' : 'rgba(0, 0, 0, 0)';
 
-                    // Syarat Timeframe 3 Jam (>= 9)
-                    if (totalDataTimestep >= 9) {
-                        for (let i = startIndex; i <= endIndex; i++) observasiTersaring[i] = data.observasi[i];
-                    } else {
-                        // Syarat Penyelamatan Per Jam (>= 3)
-                        for (let i = startIndex; i <= endIndex; i++) {
-                            if (data.jumlah_data && data.jumlah_data[i] >= 3) observasiTersaring[i] = data.observasi[i];
-                        }
-                    }
+                    dinamicAnnotations[`box${index}`] = {
+                        type: 'box', xMin: boxMin, xMax: boxMax, backgroundColor: bgColor, borderWidth: 0
+                    };
+                    dinamicAnnotations[`lbl${index}`] = {
+                        type: 'label', xValue: boxCenter, yValue: yMaxGlobal - (0.28 * factor),
+                        content: [`Maks: ${conv(blok.max_v).toFixed(2)} ${unitStr()}`, `Arah: ${blok.arah}`],
+                        color: '#e2e8f0', textAlign: 'center',
+                        font: [
+                            { family: 'JetBrains Mono', size: 11, weight: '700' },
+                            { family: 'Inter', size: 10.5, weight: '500' }
+                        ]
+                    };
                 });
+            }
 
-                let maxPred = Math.max(...data.prediksi);
-                let maxObs = Math.max(...observasiTersaring.filter(n => n !== null && !isNaN(n)));
-                let yMaxGlobal = Math.max(maxPred, maxObs) + 0.8; 
-                if(!isFinite(yMaxGlobal) || isNaN(yMaxGlobal)) yMaxGlobal = 3.0; 
+            // Garis Ambang Keselamatan (Opsional via Toggle)
+            if (showThresholds) {
+                const levels = [
+                    { id: 'siaga', val: 1.5 * factor, label: `SIAGA (${(1.5 * factor).toFixed(1)} ${unitStr()})`, color: 'rgba(234, 179, 8, 0.7)' },
+                    { id: 'waspada', val: 2.0 * factor, label: `WASPADA (${(2.0 * factor).toFixed(1)} ${unitStr()})`, color: 'rgba(249, 115, 22, 0.75)' },
+                    { id: 'awas', val: 2.5 * factor, label: `AWAS (${(2.5 * factor).toFixed(1)} ${unitStr()})`, color: 'rgba(239, 68, 68, 0.8)' }
+                ];
+                levels.forEach(lv => {
+                    dinamicAnnotations[`line_${lv.id}`] = {
+                        type: 'line', yMin: lv.val, yMax: lv.val,
+                        borderColor: lv.color, borderWidth: 1.4, borderDash: [6, 4],
+                        label: {
+                            display: true, content: lv.label, position: 'start',
+                            backgroundColor: 'rgba(9, 14, 26, 0.85)', color: lv.color,
+                            font: { family: 'JetBrains Mono', size: 9.5, weight: '700' },
+                            padding: { x: 6, y: 2 }, borderRadius: 4
+                        }
+                    };
+                });
+            }
 
-                // 2. PEMBUATAN LABEL TIMEFRAME (Kesimpulan dari 3 Titik)
-                let dinamicAnnotations = {};
-                data.anotasi_blok.forEach((blok, index) => {
-                    let startIndex = index * 3;
-                    let endIndex = Math.min(startIndex + 2, data.waktu.length - 1);
-                    let boxMin = startIndex - 0.5;
-                    let boxMax = endIndex + 0.5;
-                    let boxCenter = (startIndex + endIndex) / 2;
-                    let bgColor = (index % 2 === 0) ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0)';
+            const dataLabelsConfig = {
+                display: true, align: 'top', offset: 7, color: '#f8fafc',
+                font: { family: 'JetBrains Mono', size: 11, weight: '600' },
+                formatter: function(value, context) {
+                    if (!data.arah_titik) return value.toFixed(2);
+                    const dir = data.arah_titik[context.dataIndex];
+                    return [value.toFixed(2), shortDirLabel(dir)];
+                }
+            };
 
-                    let totalDataTimestep = 0;
-                    if (data.jumlah_data) {
-                        for (let i = startIndex; i <= endIndex; i++) totalDataTimestep += data.jumlah_data[i] || 0;
+            const tooltipConfig = {
+                mode: 'index', intersect: false,
+                backgroundColor: 'rgba(9, 14, 26, 0.94)',
+                titleColor: '#38bdf8', bodyColor: '#f8fafc',
+                borderColor: 'rgba(56, 189, 248, 0.35)', borderWidth: 1, padding: 10,
+                titleFont: { family: 'JetBrains Mono', size: 12, weight: '700' },
+                bodyFont: { family: 'Inter', size: 12 },
+                callbacks: {
+                    label: function(ctx) {
+                        const idx = ctx.dataIndex;
+                        const rawMs = data.kecepatan[idx];
+                        const dir = data.arah_titik ? data.arah_titik[idx] : '-';
+                        const st = getRiskStatus(rawMs).text;
+                        return `Kecepatan: ${ctx.raw.toFixed(2)} ${unitStr()} • Arah: ${dir} (${st})`;
                     }
+                }
+            };
 
-                    let teksObs = ""; 
-                    let teksArah = "";
+            if (forecastChartObj) {
+                forecastChartObj.data.labels = data.waktu;
+                forecastChartObj.data.datasets[0].data = convertedSpeeds;
+                forecastChartObj.data.datasets[0].pointBackgroundColor = pointColors;
+                forecastChartObj.data.datasets[0].pointBorderColor = pointColors;
+                forecastChartObj.data.datasets[0].datalabels = dataLabelsConfig;
+                forecastChartObj.options.scales.y.suggestedMax = yMaxGlobal;
+                forecastChartObj.options.plugins.annotation.annotations = dinamicAnnotations;
+                forecastChartObj.options.plugins.tooltip = tooltipConfig;
+                forecastChartObj.update();
+            } else {
+                const ctx = document.getElementById('forecastChart').getContext('2d');
+                const grad = ctx.createLinearGradient(0, 0, 0, 320);
+                grad.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+                grad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
 
-                    // CEK KELULUSAN TIMEFRAME 3 JAM (>= 9)
-                    if (totalDataTimestep >= 9) {
-                        let validSpeeds = [];
-                        let validDirs = [];
-
-                        for (let i = startIndex; i <= endIndex; i++) {
-                            if (observasiTersaring[i] !== null && observasiTersaring[i] !== undefined && !isNaN(observasiTersaring[i])) {
-                                validSpeeds.push(observasiTersaring[i]);
-                                if (data.arah_obs_titik && data.arah_obs_titik[i]) {
-                                    validDirs.push(data.arah_obs_titik[i]);
-                                }
+                forecastChartObj = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: data.waktu,
+                        datasets: [{
+                            label: 'Prediksi Model',
+                            data: convertedSpeeds,
+                            borderColor: '#38bdf8',
+                            backgroundColor: grad,
+                            borderWidth: 2.8, fill: true, tension: 0.38,
+                            pointBackgroundColor: pointColors,
+                            pointBorderColor: pointColors,
+                            pointRadius: 4.5, pointHoverRadius: 6.5,
+                            datalabels: dataLabelsConfig
+                        }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        animation: { duration: 550 },
+                        layout: { padding: { top: 18 } },
+                        plugins: {
+                            legend: { display: false },
+                            annotation: { annotations: dinamicAnnotations },
+                            tooltip: tooltipConfig
+                        },
+                        scales: {
+                            x: {
+                                ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 11 } },
+                                grid: { display: false }, offset: true
+                            },
+                            y: {
+                                ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 11 } },
+                                grid: { color: 'rgba(148, 163, 184, 0.08)' },
+                                suggestedMin: 0, suggestedMax: yMaxGlobal
                             }
                         }
-
-                        if (validSpeeds.length > 0) {
-                            let maxSpeedBlock = Math.max(...validSpeeds);
-                            
-                            let dirCount = {};
-                            let maxCount = 0;
-                            let dominantDir = "-";
-                            validDirs.forEach(d => {
-                                dirCount[d] = (dirCount[d] || 0) + 1;
-                                if (dirCount[d] > maxCount) {
-                                    maxCount = dirCount[d];
-                                    dominantDir = d;
-                                }
-                            });
-
-                            teksObs = `Obs: ${maxSpeedBlock.toFixed(2)} m/s`;
-                            teksArah = `Arah: ${dominantDir}`;
-                        } else {
-                            teksObs = "Data Kosong"; 
-                            teksArah = "";
-                        }
-                    } 
-                    // JIKA TIDAK LULUS (Total < 9)
-                    else {
-                        teksObs = "Data Tidak Valid"; 
-                        teksArah = "";
                     }
-                    
-                    dinamicAnnotations[`box${index}`] = { type: 'box', xMin: boxMin, xMax: boxMax, backgroundColor: bgColor, borderWidth: 0 };
-                    dinamicAnnotations[`lbl${index}`] = {
-                        type: 'label', xValue: boxCenter, yValue: yMaxGlobal - 0.2, 
-                        content: teksArah ? [teksObs, teksArah] : [teksObs], color: '#f8fafc', textAlign: 'center',
-                        font: teksArah ? [{size: 12, weight: 'bold'}, {size: 11, weight: 'normal'}] : [{size: 12, weight: 'normal'}]
-                    };
                 });
-
-                // ==========================================
-                // 3. PEMBUATAN KESIMPULAN NARASI VALIDASI
-                // ==========================================
-                let validObsSpeeds = [];
-                let validObsDirs = [];
-                let peakObsSpeed = -1;
-                let peakObsTime = "-";
-
-                // Kumpulkan seluruh data observasi yang valid di chart ini
-                for (let i = 0; i < observasiTersaring.length; i++) {
-                    let val = observasiTersaring[i];
-                    if (val !== null && val !== undefined && !isNaN(val)) {
-                        validObsSpeeds.push(val);
-                        if (data.arah_obs_titik && data.arah_obs_titik[i]) {
-                            validObsDirs.push(data.arah_obs_titik[i]);
-                        }
-                        // Cari yang paling tinggi untuk jam puncak
-                        if (val > peakObsSpeed) {
-                            peakObsSpeed = val;
-                            peakObsTime = data.waktu[i];
-                        }
-                    }
-                }
-
-                let elValSummary = document.getElementById('validation-summary');
-                
-                if (validObsSpeeds.length > 0) {
-                    // Cari arah dominan (modus) dari seluruh data yang valid
-                    let dirCountGlobal = {};
-                    let maxCountGlobal = 0;
-                    let domDirGlobal = "-";
-                    
-                    validObsDirs.forEach(d => {
-                        dirCountGlobal[d] = (dirCountGlobal[d] || 0) + 1;
-                        if (dirCountGlobal[d] > maxCountGlobal) {
-                            maxCountGlobal = dirCountGlobal[d];
-                            domDirGlobal = d;
-                        }
-                    });
-
-                    // Cetak ke layar
-                    elValSummary.innerHTML = `Kecepatan arus laut observasi tercatat mencapai puncaknya pada <b>${peakObsTime} WIB</b> dengan kecepatan maksimum <b>${peakObsSpeed.toFixed(2)} m/s</b>. Secara umum, pergerakan arus dominan menuju ke arah <b>${domDirGlobal.toUpperCase()}</b>.`;
-                } else {
-                    // Jika semua data radar rusak/kurang dari syarat
-                    elValSummary.innerHTML = `<span style="color: #f87171;">Tidak ada data observasi valid yang memenuhi syarat (Minimal 50%) pada periode ini.</span>`;
-                }
-                // ==========================================                
-                if(validationChartObj !== null) {
-                    validationChartObj.data.labels = data.waktu;
-                    validationChartObj.data.datasets[0].data = data.prediksi;
-                    validationChartObj.data.datasets[0].arah = data.arah_pred_titik; // Tambahan
-                    validationChartObj.data.datasets[1].data = observasiTersaring; 
-                    validationChartObj.data.datasets[1].arah = data.arah_obs_titik; // Tambahan
-                    validationChartObj.options.scales.y.suggestedMax = yMaxGlobal;
-                    validationChartObj.options.plugins.annotation.annotations = dinamicAnnotations;
-                    validationChartObj.update(); 
-                } 
-                else {
-                    const ctxValidation = document.getElementById('validationChart').getContext('2d');
-                    validationChartObj = new Chart(ctxValidation, {
-                        type: 'line',
-                        data: {
-                            labels: data.waktu,
-                            datasets: [
-                                { label: 'Prediksi Model', data: data.prediksi, arah: data.arah_pred_titik, borderColor: '#38bdf8', borderWidth: 2, borderDash: [5, 5], fill: false, tension: 0.4, pointRadius: 4, pointBackgroundColor: '#0ea5e9', pointHoverRadius: 6 },
-                                { label: 'Observasi Radar', data: observasiTersaring, arah: data.arah_obs_titik, borderColor: '#f43f5e', backgroundColor: 'rgba(244, 63, 94, 0.1)', borderWidth: 3, fill: true, tension: 0.4, pointBackgroundColor: '#e11d48', pointRadius: 4, spanGaps: true, pointHoverRadius: 6 }
-                            ]
-                        },
-                        options: {
-                            responsive: true, maintainAspectRatio: false, animation: { duration: 800 }, 
-                            layout: { padding: { top: 20, bottom: 20 } }, 
-                            plugins: { 
-                                legend: { display: true, position: 'bottom', labels: { color: '#cbd5e1', font: {size: 11}, boxWidth: 15 } }, 
-                                annotation: { annotations: dinamicAnnotations },
-                                // REVISI 3: Matikan label permanen, ganti dengan Tooltip Interaktif
-                                datalabels: { display: false },
-                                tooltip: {
-                                    mode: 'index', intersect: false,
-                                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
-                                    titleColor: '#38bdf8', bodyColor: '#f8fafc',
-                                    borderColor: 'rgba(148,163,184,0.3)', borderWidth: 1, padding: 12,
-                                    bodyFont: { size: 12 }, titleFont: { size: 13, weight: 'bold' },
-                                    callbacks: {
-                                        label: function(context) {
-                                            let datasetLabel = context.dataset.label || '';
-                                            let val = context.raw;
-                                            if (val === null) return `${datasetLabel} : - (Data < 50%)`;
-
-                                            let dir = context.dataset.arah ? context.dataset.arah[context.dataIndex] : "-";
-    
-                                            return `${datasetLabel} : ${val.toFixed(2)} m/s (Arah: ${dir})`;
-                                        }
-                                    }
-                                }
-                            },
-                            scales: { x: { ticks: { color: '#94a3b8' }, grid: { display: false }, offset: true }, y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' }, suggestedMin: 0, suggestedMax: yMaxGlobal } }
-                        }
-                    });
-                }
-            } catch (err) { console.error("Gagal meload grafik validasi:", err); }
+            }
         }
 
-        // PETA SPASIAL
-        let mapSpeed, mapDir;
-        let heatLayerSpeed, heatLayerDir;
+        // ================= 2. VALIDASI TIME-SERIES (MODEL VS HF RADAR) =================
+        async function loadValidationData(filename) {
+            try {
+                const response = await fetch(`${BASE_API_URL}/api/validation-12h?filename=${encodeURIComponent(filename)}`);
+                if (!response.ok) throw new Error("API Validation gagal");
+                rawValidationData = await response.json();
+                renderValidationView(rawValidationData);
+            } catch (err) {
+                console.error("Gagal memuat grafik validasi:", err);
+            }
+        }
 
+        function renderValidationView(data) {
+            document.getElementById('validation-range').innerText = data.title_range || '';
+
+            if (!data.waktu || data.waktu.length === 0) {
+                document.getElementById('no-data-validation').style.display = 'flex';
+                document.getElementById('validation-summary').innerText = '-';
+                if (validationChartObj) { validationChartObj.destroy(); validationChartObj = null; }
+                return;
+            }
+            document.getElementById('no-data-validation').style.display = 'none';
+
+            // 1. Penyaringan Titik Per Jam (Sesuai aturan >= 9 per 3 jam atau >= 3 per jam)
+            const observasiTersaringMs = new Array(data.observasi.length).fill(null);
+            data.anotasi_blok.forEach((blok, index) => {
+                const startIndex = index * 3;
+                const endIndex = Math.min(startIndex + 2, data.waktu.length - 1);
+
+                let totalDataTimestep = 0;
+                if (data.jumlah_data) {
+                    for (let i = startIndex; i <= endIndex; i++) totalDataTimestep += data.jumlah_data[i] || 0;
+                }
+
+                if (totalDataTimestep >= 9) {
+                    for (let i = startIndex; i <= endIndex; i++) observasiTersaringMs[i] = data.observasi[i];
+                } else {
+                    for (let i = startIndex; i <= endIndex; i++) {
+                        if (data.jumlah_data && data.jumlah_data[i] >= 3) observasiTersaringMs[i] = data.observasi[i];
+                    }
+                }
+            });
+
+            const factor = currentUnit === 'knot' ? 1.94384 : 1;
+            const predConverted = data.prediksi.map(v => conv(v));
+            const obsConverted = observasiTersaringMs.map(v => conv(v));
+
+            const maxPred = Math.max(...predConverted);
+            const validObsConv = obsConverted.filter(n => n !== null && !isNaN(n));
+            const maxObs = validObsConv.length > 0 ? Math.max(...validObsConv) : 0;
+            let yMaxGlobal = Math.max(maxPred, maxObs) + (0.85 * factor);
+            if (!isFinite(yMaxGlobal) || isNaN(yMaxGlobal)) yMaxGlobal = 3.0 * factor;
+
+            // 2. Anotasi Blok 3 Jam
+            const dinamicAnnotations = {};
+            data.anotasi_blok.forEach((blok, index) => {
+                const startIndex = index * 3;
+                const endIndex = Math.min(startIndex + 2, data.waktu.length - 1);
+                const boxMin = startIndex - 0.5;
+                const boxMax = endIndex + 0.5;
+                const boxCenter = (startIndex + endIndex) / 2;
+                const bgColor = (index % 2 === 0) ? 'rgba(255, 255, 255, 0.035)' : 'rgba(0, 0, 0, 0)';
+
+                let totalDataTimestep = 0;
+                if (data.jumlah_data) {
+                    for (let i = startIndex; i <= endIndex; i++) totalDataTimestep += data.jumlah_data[i] || 0;
+                }
+
+                let teksObs = '';
+                let teksArah = '';
+                let labelColor = '#e2e8f0';
+
+                if (totalDataTimestep >= 9) {
+                    const validSpeeds = [];
+                    const validDirs = [];
+
+                    for (let i = startIndex; i <= endIndex; i++) {
+                        if (obsConverted[i] !== null && !isNaN(obsConverted[i])) {
+                            validSpeeds.push(obsConverted[i]);
+                            if (data.arah_obs_titik && data.arah_obs_titik[i]) {
+                                validDirs.push(data.arah_obs_titik[i]);
+                            }
+                        }
+                    }
+
+                    if (validSpeeds.length > 0) {
+                        const maxSpeedBlock = Math.max(...validSpeeds);
+                        const dirCount = {};
+                        let maxCount = 0;
+                        let dominantDir = '-';
+                        validDirs.forEach(d => {
+                            dirCount[d] = (dirCount[d] || 0) + 1;
+                            if (dirCount[d] > maxCount) { maxCount = dirCount[d]; dominantDir = d; }
+                        });
+
+                        teksObs = `Obs: ${maxSpeedBlock.toFixed(2)} ${unitStr()}`;
+                        teksArah = `Arah: ${dominantDir}`;
+                    } else {
+                        teksObs = 'Data Kosong';
+                        labelColor = '#64748b';
+                    }
+                } else {
+                    teksObs = 'Data < 50%';
+                    labelColor = '#64748b';
+                }
+
+                dinamicAnnotations[`box${index}`] = { type: 'box', xMin: boxMin, xMax: boxMax, backgroundColor: bgColor, borderWidth: 0 };
+                dinamicAnnotations[`lbl${index}`] = {
+                    type: 'label', xValue: boxCenter, yValue: yMaxGlobal - (0.2 * factor),
+                    content: teksArah ? [teksObs, teksArah] : [teksObs],
+                    color: labelColor, textAlign: 'center',
+                    font: teksArah
+                        ? [{ family: 'JetBrains Mono', size: 11, weight: '700' }, { family: 'Inter', size: 10.5, weight: '500' }]
+                        : [{ family: 'Inter', size: 10.5, weight: '500' }]
+                };
+            });
+
+            // 3. Kesimpulan Narasi Validasi
+            const validObsSpeedsConv = [];
+            const validObsDirs = [];
+            let peakObsSpeed = -1;
+            let peakObsTime = '-';
+
+            for (let i = 0; i < obsConverted.length; i++) {
+                const val = obsConverted[i];
+                if (val !== null && !isNaN(val)) {
+                    validObsSpeedsConv.push(val);
+                    if (data.arah_obs_titik && data.arah_obs_titik[i]) validObsDirs.push(data.arah_obs_titik[i]);
+                    if (val > peakObsSpeed) { peakObsSpeed = val; peakObsTime = data.waktu[i]; }
+                }
+            }
+
+            const elValSummary = document.getElementById('validation-summary');
+            if (validObsSpeedsConv.length > 0) {
+                const dirCountGlobal = {};
+                let maxCountGlobal = 0;
+                let domDirGlobal = '-';
+                validObsDirs.forEach(d => {
+                    dirCountGlobal[d] = (dirCountGlobal[d] || 0) + 1;
+                    if (dirCountGlobal[d] > maxCountGlobal) { maxCountGlobal = dirCountGlobal[d]; domDirGlobal = d; }
+                });
+
+                elValSummary.innerHTML =
+                    `Kecepatan arus observasi HF Radar mencapai puncak pada <b>${peakObsTime} WIB</b> sebesar <b>${peakObsSpeed.toFixed(2)} ${unitFullStr()}</b> dengan pergerakan dominan menuju ke arah <b>${domDirGlobal.toUpperCase()}</b>.`;
+            } else {
+                elValSummary.innerHTML =
+                    `<span style="color: #fca5a5;">Tidak ada data observasi HF Radar valid yang memenuhi ambang ketersediaan data (minimal 50%) pada periode ini.</span>`;
+            }
+
+            const tooltipCallbacks = {
+                label: function(context) {
+                    const datasetLabel = context.dataset.label || '';
+                    const val = context.raw;
+                    if (val === null) return `${datasetLabel}: Tidak tersedia (Data < 50%)`;
+                    const dir = context.dataset.arah ? context.dataset.arah[context.dataIndex] : '-';
+                    return `${datasetLabel}: ${val.toFixed(2)} ${unitStr()} (Arah: ${dir})`;
+                }
+            };
+
+            if (validationChartObj) {
+                validationChartObj.data.labels = data.waktu;
+                validationChartObj.data.datasets[0].data = predConverted;
+                validationChartObj.data.datasets[0].arah = data.arah_pred_titik;
+                validationChartObj.data.datasets[1].data = obsConverted;
+                validationChartObj.data.datasets[1].arah = data.arah_obs_titik;
+                validationChartObj.options.scales.y.suggestedMax = yMaxGlobal;
+                validationChartObj.options.plugins.annotation.annotations = dinamicAnnotations;
+                validationChartObj.options.plugins.tooltip.callbacks = tooltipCallbacks;
+                validationChartObj.update();
+            } else {
+                const ctxValidation = document.getElementById('validationChart').getContext('2d');
+                validationChartObj = new Chart(ctxValidation, {
+                    type: 'line',
+                    data: {
+                        labels: data.waktu,
+                        datasets: [
+                            {
+                                label: 'Prediksi Model', data: predConverted, arah: data.arah_pred_titik,
+                                borderColor: '#38bdf8', borderWidth: 2, borderDash: [5, 5],
+                                fill: false, tension: 0.38, pointRadius: 3.5,
+                                pointBackgroundColor: '#0ea5e9', pointHoverRadius: 6
+                            },
+                            {
+                                label: 'Observasi HF Radar', data: obsConverted, arah: data.arah_obs_titik,
+                                borderColor: '#f43f5e', backgroundColor: 'rgba(244, 63, 94, 0.12)',
+                                borderWidth: 2.8, fill: true, tension: 0.38,
+                                pointBackgroundColor: '#e11d48', pointRadius: 4, spanGaps: true, pointHoverRadius: 6
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        animation: { duration: 550 },
+                        layout: { padding: { top: 16, bottom: 8 } },
+                        plugins: {
+                            legend: {
+                                display: true, position: 'bottom',
+                                labels: { color: '#cbd5e1', font: { family: 'Inter', size: 11, weight: '600' }, boxWidth: 14 }
+                            },
+                            annotation: { annotations: dinamicAnnotations },
+                            datalabels: { display: false },
+                            tooltip: {
+                                mode: 'index', intersect: false,
+                                backgroundColor: 'rgba(9, 14, 26, 0.94)',
+                                titleColor: '#38bdf8', bodyColor: '#f8fafc',
+                                borderColor: 'rgba(148, 163, 184, 0.25)', borderWidth: 1, padding: 11,
+                                titleFont: { family: 'JetBrains Mono', size: 12, weight: '700' },
+                                bodyFont: { family: 'Inter', size: 12 },
+                                callbacks: tooltipCallbacks
+                            }
+                        },
+                        scales: {
+                            x: {
+                                ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 11 } },
+                                grid: { display: false }, offset: true
+                            },
+                            y: {
+                                ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 11 } },
+                                grid: { color: 'rgba(148, 163, 184, 0.08)' },
+                                suggestedMin: 0, suggestedMax: yMaxGlobal
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // ================= 3. PETA VALIDASI SPASIAL RMSE =================
         function initMaps() {
-            // Titik tengah digeser ke [-8.100, 114.400] dan ZOOM DINAIIKAN JADI 12
-            mapSpeed = L.map('map-rmse-speed', { zoomControl: false, dragging: true, scrollWheelZoom: false, attributionControl: false }).setView([-8.200, 114.420], 12);
+            mapSpeed = L.map('map-rmse-speed', {
+                zoomControl: true, dragging: true, scrollWheelZoom: false, attributionControl: false
+            }).setView([-8.200, 114.420], 12);
             L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}').addTo(mapSpeed);
-            
-            mapDir = L.map('map-rmse-dir', { zoomControl: false, dragging: true, scrollWheelZoom: false, attributionControl: false }).setView([-8.200, 114.420], 12);
+
+            mapDir = L.map('map-rmse-dir', {
+                zoomControl: true, dragging: true, scrollWheelZoom: false, attributionControl: false
+            }).setView([-8.200, 114.420], 12);
             L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}').addTo(mapDir);
         }
 
         async function loadSpatialData(filename) {
             try {
-                let response = await fetch(`${BASE_API_URL}/api/rmse-spatial?filename=${filename}`);
-                let data = await response.json();
+                const response = await fetch(`${BASE_API_URL}/api/rmse-spatial?filename=${encodeURIComponent(filename)}`);
+                rawSpatialData = await response.json();
 
-                if(heatLayerSpeed) mapSpeed.removeLayer(heatLayerSpeed);
-                if(heatLayerDir) mapDir.removeLayer(heatLayerDir);
+                if (heatLayerSpeed) mapSpeed.removeLayer(heatLayerSpeed);
+                if (heatLayerDir) mapDir.removeLayer(heatLayerDir);
 
-                if (!data.img_speed) {
-                    document.getElementById('rmse-speed-val').innerText = "-";
-                    document.getElementById('rmse-dir-val').innerText = "-";
+                if (!rawSpatialData.img_speed) {
+                    document.getElementById('rmse-speed-val').innerText = '-';
+                    document.getElementById('rmse-dir-val').innerText = '-';
+                    document.getElementById('tab-rmse-pill').innerText = 'RMSE: N/A';
                     return;
                 }
 
-                let urlSpeed = 'data:image/png;base64,' + data.img_speed;
-                heatLayerSpeed = L.imageOverlay(urlSpeed, data.bounds, { opacity: 0.85 }).addTo(mapSpeed);
-                
-                let urlDir = 'data:image/png;base64,' + data.img_dir;
-                heatLayerDir = L.imageOverlay(urlDir, data.bounds, { opacity: 0.85 }).addTo(mapDir);
+                const urlSpeed = 'data:image/png;base64,' + rawSpatialData.img_speed;
+                heatLayerSpeed = L.imageOverlay(urlSpeed, rawSpatialData.bounds, { opacity: 0.85 }).addTo(mapSpeed);
 
-                document.getElementById('rmse-speed-val').innerText = data.avg_speed.toFixed(2);
-                document.getElementById('rmse-dir-val').innerText = data.avg_dir.toFixed(1);
+                const urlDir = 'data:image/png;base64,' + rawSpatialData.img_dir;
+                heatLayerDir = L.imageOverlay(urlDir, rawSpatialData.bounds, { opacity: 0.85 }).addTo(mapDir);
 
-                let badgeSpeed = document.getElementById('badge-speed');
-                if(data.avg_speed <= 0.4) { badgeSpeed.className = "badge badge-good"; badgeSpeed.innerText = "Sangat Akurat"; }
-                else if(data.avg_speed <= 0.5) { badgeSpeed.className = "badge badge-warn"; badgeSpeed.innerText = "Batas Toleransi"; }
-                else { badgeSpeed.className = "badge"; badgeSpeed.style.background = "rgba(239,68,68,0.2)"; badgeSpeed.style.color = "#ef4444"; badgeSpeed.innerText = "Kurang Akurat"; }
+                renderSpatialMetrics(rawSpatialData);
+            } catch (err) {
+                console.error("Gagal memuat peta spasial RMSE:", err);
+            }
+        }
 
-                let badgeDir = document.getElementById('badge-dir');
-                if(data.avg_dir <= 30) { badgeDir.className = "badge badge-good"; badgeDir.innerText = "Sangat Akurat"; }
-                else if(data.avg_dir <= 45) { badgeDir.className = "badge badge-warn"; badgeDir.innerText = "Batas Toleransi"; }
-                else { badgeDir.className = "badge"; badgeDir.style.background = "rgba(239,68,68,0.2)"; badgeDir.style.color = "#ef4444"; badgeDir.innerText = "Kurang Akurat"; }
+        function renderSpatialMetrics(data) {
+            if (!data || !data.img_speed) return;
 
-            } catch (err) { console.error("Gagal load Spasial:", err); }
+            const dispRmseSpeed = conv(data.avg_speed).toFixed(2);
+            document.getElementById('rmse-speed-val').innerText = dispRmseSpeed;
+            document.getElementById('rmse-speed-unit').innerText = unitStr();
+            document.getElementById('rmse-dir-val').innerText = data.avg_dir.toFixed(1);
+
+            // Update mini-pill di tombol Tab Evaluasi & Validasi
+            const tabPill = document.getElementById('tab-rmse-pill');
+            tabPill.innerText = `RMSE: ${dispRmseSpeed} ${unitStr()}`;
+
+            // Update Legenda Kecepatan sesuai unit aktif
+            document.getElementById('legend-speed-title').innerText = `Batas Error (${unitStr()})`;
+            document.getElementById('legend-speed-labels').innerHTML = currentUnit === 'knot'
+                ? '<span>0</span><span>0.39</span><span>0.78+</span>'
+                : '<span>0</span><span>0.2</span><span>0.4+</span>';
+
+            const badgeSpeed = document.getElementById('badge-speed');
+            if (data.avg_speed <= 0.4) {
+                badgeSpeed.className = 'badge badge-good';
+                badgeSpeed.innerText = 'Sangat Akurat';
+                tabPill.style.color = '#4ade80';
+            } else if (data.avg_speed <= 0.5) {
+                badgeSpeed.className = 'badge badge-warn';
+                badgeSpeed.innerText = 'Batas Toleransi';
+                tabPill.style.color = '#facc15';
+            } else {
+                badgeSpeed.className = 'badge badge-bad';
+                badgeSpeed.innerText = 'Kurang Akurat';
+                tabPill.style.color = '#f87171';
+            }
+
+            const badgeDir = document.getElementById('badge-dir');
+            if (data.avg_dir <= 30) {
+                badgeDir.className = 'badge badge-good';
+                badgeDir.innerText = 'Sangat Akurat';
+            } else if (data.avg_dir <= 45) {
+                badgeDir.className = 'badge badge-warn';
+                badgeDir.innerText = 'Batas Toleransi';
+            } else {
+                badgeDir.className = 'badge badge-bad';
+                badgeDir.innerText = 'Kurang Akurat';
+            }
         }
 
         // INIT
         initMaps();
         loadBaseruns();
-		
-		// PWA Service Worker Registration
-		if ('serviceWorker' in navigator) {
-			window.addEventListener('load', () => {
-				navigator.serviceWorker.register('sw.js')
-					.then(registration => {
-						console.log('ServiceWorker registered with scope:', registration.scope);
-					})
-					.catch(err => {
-						console.log('ServiceWorker registration failed:', err);
-					});
-			});
-		}
 
+        // PWA Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('ServiceWorker registered:', reg.scope))
+                    .catch(err => console.log('ServiceWorker failed:', err));
+            });
+        }
     </script>
 </body>
 </html>
