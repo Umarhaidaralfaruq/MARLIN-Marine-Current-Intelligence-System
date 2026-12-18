@@ -19,6 +19,7 @@ from datetime import datetime, timedelta
 # Tambahan library untuk menjaga koneksi agar tidak terputus
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
+from urllib.parse import urlparse
 
 # Mengembalikan import config bawaan awal Anda
 from config import (
@@ -43,22 +44,25 @@ def proses_hf_radar():
     try:
         print("📥 1. Mengunduh file terbaru dari BMKG...")
         
-        # Buat instance scraper dengan Auto-Retry agar koneksi lebih stabil
-        scraper = cloudscraper.create_scraper()
-        retry_strategy = Retry(
-            total=5,
-            backoff_factor=3,
-            status_forcelist=[429, 500, 502, 503, 504]
-        )
-        adapter = HTTPAdapter(max_retries=retry_strategy)
-        scraper.mount("http://", adapter)
-        scraper.mount("https://", adapter)
-        
-        # Header menggunakan keep-alive karena kita butuh stream yang panjang
+        from curl_cffi import requests as cffi_requests
+
+        # Impersonate browser Chrome terbaru secara penuh
+        scraper = cffi_requests.Session(impersonate="chrome")
+
+        # Ambil base domain untuk mengisi Referer & pancing session cookie dulu
+        parsed_url = urlparse(url_hf)
+        base_url = f"{parsed_url.scheme}://{parsed_url.netloc}/"
+
+        # Kunjungi halaman utama dulu agar dapat cookie yang valid (opsional tapi sangat membantu)
+        try:
+            scraper.get(base_url, timeout=15)
+        except Exception:
+            pass
+
+        # Jangan isi User-Agent di sini agar tidak menimpa bawaan cloudscraper
         headers = {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36',
             'Accept': '*/*',
-            'Connection': 'keep-alive'
+            'Referer': base_url,
         }
 
         # --- FASE CEK UKURAN TARGET ---
