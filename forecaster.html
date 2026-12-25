@@ -1442,7 +1442,13 @@
                 return;
             }
 
+            const activeTimeframeSet = (rawForecastData && Array.isArray(rawForecastData.waktu) && rawForecastData.waktu.length > 0)
+                ? new Set(rawForecastData.waktu)
+                : null;
+
             const observasiTersaringMs = new Array(data.observasi.length).fill(null);
+            const maskBlokValid = new Array(data.observasi.length).fill(false);
+
             data.anotasi_blok.forEach((blok, index) => {
                 const startIndex = index * 3;
                 const endIndex = Math.min(startIndex + 2, data.waktu.length - 1);
@@ -1453,14 +1459,16 @@
                 }
 
                 if (totalDataTimestep >= 9) {
-                    for (let i = startIndex; i <= endIndex; i++) observasiTersaringMs[i] = data.observasi[i];
+                    for (let i = startIndex; i <= endIndex; i++) {
+                        observasiTersaringMs[i] = data.observasi[i];
+                        maskBlokValid[i] = true;
+                    }
                 } else {
                     for (let i = startIndex; i <= endIndex; i++) {
                         if (data.jumlah_data && data.jumlah_data[i] >= 3) observasiTersaringMs[i] = data.observasi[i];
                     }
                 }
             });
-
             const factor = currentUnit === 'knot' ? 1.94384 : 1;
             const predConverted = data.prediksi.map(v => conv(v));
             const obsConverted = observasiTersaringMs.map(v => conv(v));
@@ -1560,9 +1568,27 @@
 
             for (let i = 0; i < obsConverted.length; i++) {
                 const val = obsConverted[i];
-                if (val !== null && !isNaN(val)) {
+                const jam = data.waktu[i];
+                const inActiveTimeframe = !activeTimeframeSet || activeTimeframeSet.has(jam);
+                const inValidBlock = maskBlokValid[i];
+
+                if (val !== null && !isNaN(val) && inActiveTimeframe && inValidBlock) {
                     if (data.arah_obs_titik && data.arah_obs_titik[i]) validObsDirs.push(data.arah_obs_titik[i]);
-                    if (val > peakObsSpeed) { peakObsSpeed = val; peakObsTime = data.waktu[i]; }
+                    if (val > peakObsSpeed) { peakObsSpeed = val; peakObsTime = jam; }
+                }
+            }
+
+            // Fallback jika tidak ada blok penuh >= 50%, tetap batasi hanya di timeframe aktif
+            if (peakObsSpeed < 0) {
+                for (let i = 0; i < obsConverted.length; i++) {
+                    const val = obsConverted[i];
+                    const jam = data.waktu[i];
+                    const inActiveTimeframe = !activeTimeframeSet || activeTimeframeSet.has(jam);
+
+                    if (val !== null && !isNaN(val) && inActiveTimeframe) {
+                        if (data.arah_obs_titik && data.arah_obs_titik[i]) validObsDirs.push(data.arah_obs_titik[i]);
+                        if (val > peakObsSpeed) { peakObsSpeed = val; peakObsTime = jam; }
+                    }
                 }
             }
 
@@ -1574,8 +1600,13 @@
                 if (dirCountGlobal[d] > maxCountGlobal) { maxCountGlobal = dirCountGlobal[d]; domDirGlobal = d; }
             });
 
-            document.getElementById('validation-summary').innerHTML =
-                `Kecepatan arus observasi HF Radar mencapai puncak pada <b>${peakObsTime} WIB</b> sebesar <b>${peakObsSpeed.toFixed(2)} ${unitFullStr()}</b> dengan pergerakan dominan menuju ke arah <b>${domDirGlobal.toUpperCase()}</b>.`;
+            if (peakObsSpeed >= 0) {
+                document.getElementById('validation-summary').innerHTML =
+                    `Kecepatan arus observasi HF Radar mencapai puncak pada <b>${peakObsTime} WIB</b> sebesar <b>${peakObsSpeed.toFixed(2)} ${unitFullStr()}</b> dengan pergerakan dominan menuju ke arah <b>${domDirGlobal.toUpperCase()}</b>.`;
+            } else {
+                document.getElementById('validation-summary').innerHTML =
+                    `<span style="color: #94a3b8;">Data observasi HF Radar yang valid pada rentang jam periode ini belum mencukupi untuk diringkas.</span>`;
+            }
 
             const tooltipCallbacks = {
                 label: function(context) {
